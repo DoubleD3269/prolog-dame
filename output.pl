@@ -36,6 +36,8 @@ output_winner(B) :-
 output_board(B) :-
     nl,
     nl,
+    output_letter_line,
+    output_line,
     output_square(B,1),
     write('|'),
     output_square(B,2),
@@ -64,6 +66,7 @@ output_board :-
     output_board(B), !
     .
 
+
 output_square(B,S) :-
     square(B,S,M),
     write(' '),
@@ -73,7 +76,7 @@ output_square(B,S) :-
 
 output_square2(S, E) :-
     blank_mark(E),
-    write(S), !              %%% if square is empty, output the square number
+    write(' '), !              %%% if square is empty, output a space
     .
 
 output_square2(S, M) :-
@@ -93,4 +96,12 @@ output_value(D,S,U) :-
     true
     .
 
+output_letter_line :-
+    nl,
+    write('    a   b   c   d   e   f   g   h   i   j'),
+    . 
 
+output_line :-
+    nl,
+    write('  +---+---+---+---+---+---+---+---+'),
+    . 
