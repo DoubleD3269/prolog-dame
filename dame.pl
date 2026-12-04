@@ -77,6 +77,66 @@ blank_mark('e').        %%% the mark used in an empty square
 maximizing('x').        %%% the player playing x is always trying to maximize the utility of the board position
 minimizing('o').        %%% the player playing o is always trying to minimize the utility of the board position
 
+index('B10',[1,1]).
+index('D10',[1,2]).
+index('F10',[1,3]).
+index('H10',[1,4]).
+index('J10',[1,5]).
+
+index('A9',[2,1]).
+index('C9',[2,2]).
+index('E9',[2,3]).
+index('G9',[2,4]).
+index('I9',[2,5]).
+
+index('B8',[3,1]).
+index('D8',[3,2]).
+index('F8',[3,3]).
+index('H8',[3,4]).
+index('J8',[3,5]).
+
+index('A7',[4,1]).
+index('C7',[4,2]).
+index('E7',[4,3]).
+index('G7',[4,4]).
+index('I7',[4,5]).
+
+index('B6',[5,1]).
+index('D6',[5,2]).
+index('F6',[5,3]).
+index('H6',[5,4]).
+index('J6',[5,5]).
+
+index('A5',[6,1]).
+index('C5',[6,2]).
+index('E5',[6,3]).
+index('G5',[6,4]).
+index('I5',[6,5]).
+
+index('B4',[7,1]).
+index('D4',[7,2]).
+index('F4',[7,3]).
+index('H4',[7,4]).
+index('J4',[7,5]).
+
+index('A3',[8,1]).
+index('C3',[8,2]).
+index('E3',[8,3]).
+index('G3',[8,4]).
+index('I3',[8,5]).
+
+index('B2',[9,1]).
+index('D2',[9,2]).
+index('F2',[9,3]).
+index('H2',[9,4]).
+index('J2',[9,5]).
+
+index('A1',[10,1]).
+index('C1',[10,2]).
+index('E1',[10,3]).
+index('G1',[10,4]).
+index('I1',[10,5]).
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%     MAIN PROGRAM
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -274,7 +334,6 @@ square([_,_,_,_,_,_,_,_,_,[_,M,_,_,_]],'C1',M).
 square([_,_,_,_,_,_,_,_,_,[_,_,M,_,_]],'E1',M).
 square([_,_,_,_,_,_,_,_,_,[_,_,_,M,_]],'G1',M).
 square([_,_,_,_,_,_,_,_,_,[_,_,_,_,M]],'I1',M).
-
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% End of program
