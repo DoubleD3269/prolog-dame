@@ -77,3 +77,8 @@ moves(B,L) :-
     findall(N, square(B,N,E), L),
     L \= []
     .
+
+
+%% Moves spécifiques pour une dame
+%% Transformer un pion en dame
+

@@ -2,7 +2,7 @@
 % game_over
 %.......................................
 % determines when the game is over
-%
+% plus de pions ou plus de coups possibles pour le joueur actif
 game_over(P, B) :-
     game_over2(P, B)
     .
