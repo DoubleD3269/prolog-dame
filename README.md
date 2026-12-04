@@ -67,7 +67,6 @@ Choisir le premier joueur
 |           |                                      |
 +-----------+--------------------------------------+
         (joueur suivant)
-```
 
     a   b   c   d   e   f   g   h
   +---+---+---+---+---+---+---+---+
@@ -88,4 +87,4 @@ Choisir le premier joueur
 1 | x |   | x |   | x |   | x |   | 1
   +---+---+---+---+---+---+---+---+
     a   b   c   d   e   f   g   h
-
+```
