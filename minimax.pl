@@ -139,4 +139,11 @@ better2(D,R,M,S1,U1,S2,U2,  S,U) :-
     S = S2,
     U = U2,
     !
-    .
+    . 
+
+% Joue un coup Random IA 
+% pioche un coup random dans liste des coups possibles
+random(0, B, M, S) :-
+
+
+

@@ -94,12 +94,12 @@ Choisir le premier joueur
 ```
 
 # TODO
-- [ ] Condition de fin de partie
+- [x] Condition de fin de partie
 
 - [ ] Interprétation du coup joueur (Raph)
 
 - [ ] Coups simples
 - [ ] Capture et capture multiple
-- [ ] Gestion dame
+- [x] Gestion dame
 
 - [X] Affichage du plateau (Didac)
