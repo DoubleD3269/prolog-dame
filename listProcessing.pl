@@ -20,11 +20,11 @@ set_item(L, N, V, L2) :-
     set_item2(L, N, V, 1, L2)
     .
 % recherche de l'indice de la sous liste dans la matrice
-set_item2( [[], [], [], [], [], [], [], [], [], []], N, V, A, L2) :-
+set_item2( [], N, V, A, L2) :-
     % on a parcouru toute la matrice et on a trouve qd n vaut -1
     % si n vaut pas -1 on a pas trouve la case
     N == -1,
-    L2 = [[], [], [], [], [], [], [], [], [], []]
+    L2 = []
     .
 
 set_item2( [H|T1], N, V, A, [V1|T2] ) :-
@@ -82,13 +82,13 @@ get_item2( [_|T], N, A, V) :-
     get_item2( T, N, A1, V)
     .
 
-get_item3(L, N, A, V) :-
+get_item3([], N, A, V) :-
     V = [], !,
     fail
     .
 
 get_item3( [H|_T], N, A, V) :-
-    index(N, [ _ | A ]),
+    index(N, [ _ , A ]),
     V = H
     .
 
