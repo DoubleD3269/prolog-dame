@@ -53,7 +53,7 @@ asserta( board(B) ) - the current board
 asserta( player(P, Type) ) - indicates which players are human/computer.
 
 */
-
+:- use_module(library(readutil)).
 :- load_files(['gameOver.pl', 'listProcessing.pl', 'minimax.pl', 'move.pl', 'output.pl', 'pseudoRandomNumbers.pl', 'promotion.pl'],[if(not_loaded)]).
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -73,69 +73,45 @@ opponent_mark(1, 'o').  %%% shorthand for the inverse mark of the given player
 opponent_mark(2, 'x').
 
 blank_mark('e').        %%% the mark used in an empty square
+unplayable_mark('u').   %%% mark used in an unplayable square
 
 maximizing('x').        %%% the player playing x is always trying to maximize the utility of the board position
 minimizing('o').        %%% the player playing o is always trying to minimize the utility of the board position
 
-index('B10',[1,1]).
-index('D10',[1,2]).
-index('F10',[1,3]).
-index('H10',[1,4]).
-index('J10',[1,5]).
+from_coords(_,[]) :- !,fail.
+to_coords("",_) :- !,fail.
 
-index('A9',[2,1]).
-index('C9',[2,2]).
-index('E9',[2,3]).
-index('G9',[2,4]).
-index('I9',[2,5]).
+from_coords(String,[R,C]) :- % cas coordonnées connues, string à déduire
+    R < 11,
+    R > 0,
+    letter_to_column(H,C),
+    IR is 11-R, % Les lignes de la liste et la numérotation du plateau sont inversées
+    number_string(IR,SR), % SR vaut le numéro de ligne en string (même 10), converti en nombre dans IR
+    string_chars(SR,T), % T contient le numéro de ligne (1 ou 2 chiffres), on veut éviter de séparer 10 en [1,0]
+    string_chars(String,[H|T]), % prend la string et la découpe en une liste
+    !. 
 
-index('B8',[3,1]).
-index('D8',[3,2]).
-index('F8',[3,3]).
-index('H8',[3,4]).
-index('J8',[3,5]).
+to_coords(String,[R,C]) :- % cas string connu, coordonnées à déduire
+    string_chars(String,[H|T]), % prend la string et la découpe en une liste
+    string_chars(SR,T), % T contient le numéro de ligne (1 ou 2 chiffres), on veut éviter de séparer 10 en [1,0]
+    number_string(IR,SR), % SR vaut le numéro de ligne en string (même 10), converti en nombre dans IR
+    R is 11-IR, % Les lignes de la liste et la numérotation du plateau sont inversées
+    R < 11,
+    R > 0,
+    letter_to_column(H,C),
+    !.
 
-index('A7',[4,1]).
-index('C7',[4,2]).
-index('E7',[4,3]).
-index('G7',[4,4]).
-index('I7',[4,5]).
 
-index('B6',[5,1]).
-index('D6',[5,2]).
-index('F6',[5,3]).
-index('H6',[5,4]).
-index('J6',[5,5]).
-
-index('A5',[6,1]).
-index('C5',[6,2]).
-index('E5',[6,3]).
-index('G5',[6,4]).
-index('I5',[6,5]).
-
-index('B4',[7,1]).
-index('D4',[7,2]).
-index('F4',[7,3]).
-index('H4',[7,4]).
-index('J4',[7,5]).
-
-index('A3',[8,1]).
-index('C3',[8,2]).
-index('E3',[8,3]).
-index('G3',[8,4]).
-index('I3',[8,5]).
-
-index('B2',[9,1]).
-index('D2',[9,2]).
-index('F2',[9,3]).
-index('H2',[9,4]).
-index('J2',[9,5]).
-
-index('A1',[10,1]).
-index('C1',[10,2]).
-index('E1',[10,3]).
-index('G1',[10,4]).
-index('I1',[10,5]).
+letter_to_column('a',1).
+letter_to_column('b',2).
+letter_to_column('c',3).
+letter_to_column('d',4).
+letter_to_column('e',5).
+letter_to_column('f',6).
+letter_to_column('g',7).
+letter_to_column('h',8).
+letter_to_column('i',9).
+letter_to_column('j',10).
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%%     MAIN PROGRAM
@@ -168,16 +144,17 @@ hello :-
 initialize :-
     random_seed,          %%% use current time to initialize random number generator
     blank_mark(E),
-    asserta( board([['o','o','o','o','o'],
-                    ['o','o','o','o','o'],
-                    ['o','o','o','o','o'],
-                    [ E , E , E , E , E ],
-                    [ E , E , E , E , E ],
-                    [ E , E , E , E , E ],
-                    [ E , E , E , E , E ],
-                    ['x','x','x','x','x'],
-                    ['x','x','x','x','x'],
-                    ['x','x','x','x','x']]) )  %%% create a new board
+    unplayable_mark(U),
+    asserta( board([[ U ,'o', U ,'o', U ,'o', U ,'o', U ,'o'],
+                    ['o', U ,'o', U ,'o', U ,'o', U ,'o', U ],
+                    [ U ,'o', U ,'o', U ,'o', U ,'o', U ,'o'],
+                    [ E , U , E , U , E , U , E , U , E , U ],
+                    [ U , E , U , E , U , E , U , E , U , E ],
+                    [ E , U , E , U , E , U , E , U , E , U ],
+                    [ U ,'x', U , E , U , E , U , E , U , E ],
+                    [ E , U ,'x', U ,'x', U ,'x', U ,'x', U ],
+                    [ U ,'x', U ,'x', U ,'x', U ,'x', U ,'x'],
+                    ['x', U ,'x', U ,'x', U ,'x', U ,'x', U ]]) )  %%% create a new board
     .
 
 goodbye :-
@@ -198,8 +175,8 @@ read_play_again(V) :-
     nl,
     nl,
     write('Play again (Y/N)? '),
-    read(V),
-    (V == 'y' ; V == 'Y' ; V == 'n' ; V == 'N'), !
+    read_line_to_string(user_input,V),
+    (V == "y" ; V == "Y" ; V == "n" ; V == "N"), !
     .
 
 read_play_again(V) :-
@@ -214,23 +191,23 @@ read_players :-
     nl,
     nl,
     write('Number of human players? '),
-    read(N),
+    read_line_to_string(user_input,N),
     set_players(N)
     .
 
-set_players(0) :-
+set_players("0") :-
     asserta( player(1, computer) ),
     asserta( player(2, computer) ), !
     .
 
-set_players(1) :-
+set_players("1") :-
     nl,
     write('Is human playing X or O (X moves first)? '),
-    read(M),
+    read_line_to_string(user_input,M),
     human_playing(M), !
     .
 
-set_players(2) :-
+set_players("2") :-
     asserta( player(1, human) ),
     asserta( player(2, human) ), !
     .
