@@ -9,15 +9,20 @@ to_dame(C, C).
 to_dame_o(o, 'O') :- !.
 to_dame_o(C, C).
 
-promote([L1, L2, L3, L4, L5], [N1, L2, L3, L4, N5]) :-
+promote([L1, L2, L3, L4, L5, L6, L7, L8, L9, L10], [N1, L2, L3, L4, L5, L6, L7, L8, L9, N10]) :-
     maplist(to_dame, L1, N1),
-    maplist(to_dame_o, L5, N5).
+    maplist(to_dame_o, L10, N10).
 
 test_promote :-
-    promote([[x,v,o,x,v],
-            [v,v,v,v,v],
-            [v,v,x,v,v],
-            [v,o,v,v,v],
-            [o,x,o,o,v]], N),
+    promote([[x,v,o,x,v,x,v,o,x,v],
+            [x,v,o,x,v,x,v,o,x,v],
+            [x,v,o,x,v,x,v,o,x,v],
+            [x,v,o,x,v,x,v,o,x,v],
+            [x,v,o,x,v,x,v,o,x,v],
+            [x,v,o,x,v,x,v,o,x,v],
+            [x,v,o,x,v,x,v,o,x,v],
+            [x,v,o,x,v,x,v,o,x,v],
+            [x,v,o,x,v,x,v,o,x,v],
+            [x,v,o,x,v,x,v,o,x,v]], N),
     maplist(writeln, N).
 

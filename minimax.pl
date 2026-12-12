@@ -145,5 +145,3 @@ better2(D,R,M,S1,U1,S2,U2,  S,U) :-
 % pioche un coup random dans liste des coups possibles
 random(0, B, M, S) :-
 
-
-

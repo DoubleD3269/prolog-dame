@@ -34,12 +34,12 @@ make_move2(human, P, B, B2) :-
     write(P),
     player_mark(P, M),
     write(' pick a pawn :'),
-    read(SD),
-    valid_pawn(SD,B,M,LSA),
+    read(SD), % Square Depart
+    valid_pawn(SD,B,M,LSA), % Liste Square Arrivee
     write(' move? '),
-    read(SA),
-    member(SA, LSA),
-    move(B, [SD, SA], M, B2), !
+    read(SA), % Square Arrivee
+    member(SA, LSA), 
+    move(B, [SD, SA], M, B2), ! 
     .
 
 make_move2(human, P, B, B2) :-

@@ -11,7 +11,7 @@ player_mark(2, 'O').
 
 % a encore un pion
 pawn_left(B,P):-
-    player_mark(P,M)
+    player_mark(P,M),
     member(L,B), % on check les ss listes
     member(M,L), % on verifie s'il y a un pion du joueur
     !. %s'arrete dès qu'il trouve
