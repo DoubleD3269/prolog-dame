@@ -67,7 +67,9 @@ inverse_mark('x', 'o'). %%% determines the opposite of the given mark
 inverse_mark('o', 'x').
 
 player_mark(1, 'x').    %%% the mark for the given player
+player_mark(1, 'X').
 player_mark(2, 'o').
+player_mark(2, 'O').
 
 opponent_mark(1, 'o').  %%% shorthand for the inverse mark of the given player
 opponent_mark(2, 'x').
@@ -89,7 +91,7 @@ from_coords(String,[R,C]) :- % cas coordonnées connues, string à déduire
     number_string(IR,SR), % SR vaut le numéro de ligne en string (même 10), converti en nombre dans IR
     string_chars(SR,T), % T contient le numéro de ligne (1 ou 2 chiffres), on veut éviter de séparer 10 en [1,0]
     string_chars(String,[H|T]), % prend la string et la découpe en une liste
-    !. 
+    !.
 
 to_coords(String,[R,C]) :- % cas string connu, coordonnées à déduire
     string_chars(String,[H|T]), % prend la string et la découpe en une liste
@@ -171,11 +173,23 @@ goodbye :-
     run
     .
 
+% Lit une ligne sur l'entrée standard.
+% En fin d'entrée (Ctrl-D ou fichier terminé), read_line_to_string renvoie
+% l'atome end_of_file à chaque appel : on arrête le programme au lieu de
+% boucler indéfiniment sur "Please make a valid move."
+read_input(S) :-
+    read_line_to_string(user_input, S0),
+    (   S0 == end_of_file
+    ->  nl, write('End of input, game aborted.'), nl,
+        halt
+    ;   S = S0
+    ).
+
 read_play_again(V) :-
     nl,
     nl,
     write('Play again (Y/N)? '),
-    read_line_to_string(user_input,V),
+    read_input(V),
     (V == "y" ; V == "Y" ; V == "n" ; V == "N"), !
     .
 
@@ -191,7 +205,7 @@ read_players :-
     nl,
     nl,
     write('Number of human players? '),
-    read_line_to_string(user_input,N),
+    read_input(N),
     set_players(N)
     .
 
@@ -203,7 +217,7 @@ set_players("0") :-
 set_players("1") :-
     nl,
     write('Is human playing X or O (X moves first)? '),
-    read_line_to_string(user_input,M),
+    read_input(M),
     human_playing(M), !
     .
 

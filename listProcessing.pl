@@ -31,7 +31,7 @@ set_item2( [H|T1], N, V, A, [V1|T2] ) :-
     N = [A,C], % qd on trouve la bonne sous liste
     set_item3( H, C, V, 1, V1), % on cherche la position ds la ss liste
     A1 is A + 1,
-    %set_item2( T1, -1, V, A1, T2 ),
+    set_item2( T1, -1, V, A1, T2 ),
     !.
 
 set_item2( [H|T1], N, V, A, [H|T2] ) :-

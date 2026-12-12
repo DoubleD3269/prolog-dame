@@ -4,11 +4,6 @@
 % determines when the game is over
 % plus de pions ou plus de coups possibles pour le joueur actif
 
-player_mark(1, 'x').    %%% the mark for the given player
-player_mark(1, 'X').
-player_mark(2, 'o').
-player_mark(2, 'O').
-
 % a encore un pion
 pawn_left(B,P):-
     player_mark(P,M),
@@ -20,9 +15,9 @@ pawn_left(B,P):-
 game_over(P, B) :-
     \+ pawn_left(B,P)
     .
- 
+
 % quand y a plus de coups possibles
- 
+
 %.......................................
 % win
 %.......................................
