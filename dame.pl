@@ -150,10 +150,10 @@ initialize :-
     asserta( board([[ U ,'o', U ,'o', U ,'o', U ,'o', U ,'o'],
                     ['o', U ,'o', U ,'o', U ,'o', U ,'o', U ],
                     [ U ,'o', U ,'o', U ,'o', U ,'o', U ,'o'],
-                    [ E , U , E , U , E , U , E , U , E , U ],
+                    ['o', U ,'o', U ,'o', U ,'o', U ,'o', U ],
                     [ U , E , U , E , U , E , U , E , U , E ],
                     [ E , U , E , U , E , U , E , U , E , U ],
-                    [ U , E , U , E , U , E , U , E , U , E ],
+                    [ U ,'x', U ,'x', U ,'x', U ,'x', U ,'x'],
                     ['x', U ,'x', U ,'x', U ,'x', U ,'x', U ],
                     [ U ,'x', U ,'x', U ,'x', U ,'x', U ,'x'],
                     ['x', U ,'x', U ,'x', U ,'x', U ,'x', U ]]) )  %%% create a new board
