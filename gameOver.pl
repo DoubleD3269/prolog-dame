@@ -16,7 +16,12 @@ game_over(P, B) :-
     \+ pawn_left(B,P)
     .
 
-% quand y a plus de coups possibles
+% quand y a plus de coups possibles : ni prise, ni déplacement
+
+game_over(P, B) :-
+    \+ computer_can_capture(B, P, _),
+    \+ computer_can_move(B, P, _)
+    .
 
 %.......................................
 % win
