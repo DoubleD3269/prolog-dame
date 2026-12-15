@@ -75,20 +75,45 @@ make_move2(human, P, B, B2) :-
     .
 
 make_move2(computer, P, B, B2) :-
-    nl,
+    nl, 
     nl,
     write('Computer is thinking about next move...'),
     player_mark(P, M),
-    minimax(0, B, M, S, U),
-    move(B,S,M,B2),
-
+    (   computer_can_capture(B, P, LCP)
+    ->  random_member([SD, LCaptures], LCP), % on choisit un duo piece de depart, destinations captures possibles
+        random_member(SA, LCaptures)         % nn choisit une destination de captures pour SD
+    ;   computer_can_move(B, P, LMP),        % Sinon, on check les déplacements simples
+        random_member([SD, LMoves], LMP),
+        random_member(SA, LMoves)
+    ),
+    move(B, [SD, SA], M, B2),
+    nl, 
     nl,
-    nl,
-    write('Computer places '),
+    write('Computer moves '), 
     write(M),
-    write(' in square '),
-    write(S),
+    write(' from '), 
+    write(SD),
+    write(' to '), 
+    write(SA), 
     write('.')
+    .
+
+%.......................................
+% moves de l'ordinateur
+%.......................................
+computer_can_move(B, P, LMP) :-
+    findall([SD, L],
+        (
+            between(1, 10, R),
+            between(1, 10, C),
+            get_item(B, [R, C], V),
+            player_mark(P, V),
+            valid_pawn_move([R, C], B, P, L),
+            L \= [],
+            from_coords(SD, [R, C])
+        ),
+        LMP),
+    LMP \= []
     .
 
 
@@ -102,7 +127,7 @@ moves(B,L) :-
     not(win(B,x)),                %%% if either player already won, then there are no available moves
     not(win(B,o)),
     blank_mark(E),
-    findall(N, square(B,N,E), L),
+    findall(N, square(B,N,E), L), 
     L \= []
     .
 
@@ -130,6 +155,24 @@ player_can_capture(B, P) :-
     valid_pawn_capture([R, C], B, P, L),
     L \= [],
     !.
+
+% Renvoie une liste de éléments de la forme [SD, L] où :
+%   - SD est la case de départ au format string/atome (ex: 'C3')
+%   - L est la liste des cases d'arrivée possibles pour une capture (ex: ['A5', 'E5'])
+computer_can_capture(B, P, LCP) :-
+    findall([SD, L],
+        (
+            between(1, 10, R),
+            between(1, 10, C),
+            get_item(B, [R, C], V),
+            player_mark(P, V),
+            valid_pawn_capture([R, C], B, P, L),
+            L \= [],
+            from_coords(SD, [R, C]) % Conversion en format string pour move/4
+        ),
+        LCP),
+    LCP \= []  % Échoue s'il n'y a aucune capture possible
+    .
 
 valid_pawn_capture(CD, B, P, LSA) :- valid_pawn_capture2(CD, B, P, [], 0, LSA).
 
