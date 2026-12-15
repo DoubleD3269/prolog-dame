@@ -129,7 +129,7 @@ valid_pawn(SD, B, P, LSA) :- % SD=StringDepart B=board, P=player, LSA=ListeCoups
     dame(V),
     valid_pawn_capture(CD, B, P, []),   % cette dame ne peut pas prendre
     \+ player_can_capture(B, P),        % et aucun autre pion du joueur non plus
-    valid_pawn_move(CD, B, P, LSA), !
+    valid_dame_move(CD, B, LSA), !
     ;
     to_coords(SD,CD),
     get_item(B, CD, V),
@@ -510,7 +510,21 @@ valid_pawn_move2(CD, B, P, A, K, LSA) :-  %move impossible à droite pour J2
     valid_pawn_move2(CD, B, P, A, K1, LSA),
     !.
 
+case_libre(B,[R,C]):-
+    between(1,10,R),
+    between(1,10,C),
+    get_item(B,[R,C],V),
+    blank_mark(V).
+%mouvement possible de la dame dans une direction donnée (DR,DC) jusqu'à atteindre une case libre (Case)
+dame_atteint(B,[R,C],DR,DC,[R1,C1]):-
+    R1 is R + DR,
+    C1 is C + DC,
+    case_libre(B,[R1,C1]).
+dame_atteint(B,[R,C],DR,DC,Case) :- 
+    R1 is R + DR,
+    C1 is C + DC,
+    case_libre(B,[R1,C1]),
+    dame_atteint(B,[R1,C1],DR,DC,Case).
 
-%% Moves spécifiques pour une dame
-%% Transformer un pion en dame
-
+valid_dame_move(CD,B,LSA) :-
+    findall(SA, (direction(DR,DC), dame_atteint(B,CD,DR,DC,Case), from_coords(SA,Case)), LSA).

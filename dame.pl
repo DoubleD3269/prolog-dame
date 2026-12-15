@@ -85,6 +85,12 @@ unplayable_mark('u').   %%% mark used in an unplayable square
 maximizing('x').        %%% the player playing x is always trying to maximize the utility of the board position
 minimizing('o').        %%% the player playing o is always trying to minimize the utility of the board position
 
+% direction(DR, DC) : les 4 diagonales
+direction(-1, -1).    % haut-gauche
+direction(-1,  1).    % haut-droite
+direction(1, -1).     % bas-gauche
+direction(1,  1).     % bas-droite
+
 from_coords(_,[]) :- !,fail.
 to_coords("",_) :- !,fail.
 
