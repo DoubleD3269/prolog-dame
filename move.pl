@@ -127,7 +127,7 @@ valid_pawn(SD, B, P, LSA) :- % SD=StringDepart B=board, P=player, LSA=ListeCoups
     get_item(B, CD, V),
     player_mark(P, V),
     dame(V),
-    valid_pawn_capture(CD, B, P, []),   % cette dame ne peut pas prendre
+    valid_dame_capture(CD, B, P, []),   % cette dame ne peut pas prendre
     \+ player_can_capture(B, P),        % et aucun autre pion du joueur non plus
     valid_dame_move(CD, B, LSA), !
     ;
@@ -135,7 +135,7 @@ valid_pawn(SD, B, P, LSA) :- % SD=StringDepart B=board, P=player, LSA=ListeCoups
     get_item(B, CD, V),
     player_mark(P, V),
     dame(V),
-    valid_pawn_capture(CD, B, P, LSA),
+    valid_dame_capture(CD, B, P, LSA),
     LSA \= [],
     !.
 
@@ -145,7 +145,11 @@ player_can_capture(B, P) :-
     between(1, 10, C),
     get_item(B, [R, C], V),
     player_mark(P, V),
-    valid_pawn_capture([R, C], B, P, L),
+   (   dame(V)
+    ->  valid_dame_capture([R, C], B, P, L)     % c'est une dame
+    ;   valid_pawn_capture([R, C], B, P, L)     % c'est un pion
+    ),
+
     L \= [],
     !.
 
@@ -528,3 +532,18 @@ dame_atteint(B,[R,C],DR,DC,Case) :-
 
 valid_dame_move(CD,B,LSA) :-
     findall(SA, (direction(DR,DC), dame_atteint(B,CD,DR,DC,Case), from_coords(SA,Case)), LSA).
+% 1 : la voisine est une pièce adverse
+dame_prend(B,P,[R,C],DR,DC,Case,[R1,C1]):-
+    R1 is R + DR,
+    C1 is C + DC,
+    get_item(B,[R1,C1],V),
+    opponent_mark(P,V),
+    dame_atteint(B,[R1,C1],DR,DC,Case). %la dame peut se poser sur n'importe quelle case libre derrière la pièce
+% 2 : la voisine est libre, je continue
+dame_prend(B,P,[R,C],DR,DC,Case,Prise):- 
+    R1 is R + DR,
+    C1 is C + DC,
+    case_libre(B,[R1,C1]),
+    dame_prend(B,P,[R1,C1],DR,DC,Case,Prise).
+valid_dame_capture(CD,B,P,LSA) :-
+    findall(SA, (direction(DR,DC), dame_prend(B,P,CD,DR,DC,Case,Prise), from_coords(SA,Case)), LSA).
