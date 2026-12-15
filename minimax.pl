@@ -4,39 +4,43 @@
 % determines the value of a given board position
 %
 
+% Count the pawns of the player P (1 or 2) and return the value in N
+count_pawns(B,P,N) :-
+    append(B, C),
+    include(player_mark(P), C, L),
+    length(L,N),
+    .
+
 utility(B,U) :-
     win(B,'x'),
-    U = 1,
+    U = 1000,
     !
     .
 
 utility(B,U) :-
     win(B,'o'),
-    U = (-1),
+    U = (-1000),
     !
     .
 
+% Heuristique of minimax : 
+% La difference des pions de X avec ceux de O
+% X veut maximiser la position donc plus il a de pions plus il est proche de gagner
 utility(B,U) :-
-    U = 0
+    U1 = count_pawn(B, 1, N1), % Joueur x
+    U2 = count_pawn(B, 2, N2), % Joueur o
+    U = U1 - U2,
     .
 
 
 %.......................................
 % minimax
+% TODO : 
+%   - changer fct moves pour récupérer la liste des coups possibles
+%   - probablement changer M (Mark) to P (Player)
+%   - gérer fin de partie si Dames
+%   - etc.
 %.......................................
-% The minimax algorithm always assumes an optimal opponent.
-% For tic-tac-toe, optimal play will always result in a tie, so the algorithm is effectively playing not-to-lose.
-
-% For the opening move against an optimal player, the best minimax can ever hope for is a tie.
-% So, technically speaking, any opening move is acceptable.
-% Save the user the trouble of waiting  for the computer to search the entire minimax tree
-% by simply selecting a random square.
-
-minimax(D,[E,E,E, E,E,E, E,E,E],M,S,U) :-
-    blank_mark(E),
-    random_int_1n(9,S),
-    !
-    .
 
 minimax(D,B,M,S,U) :-
     D2 is D + 1,
@@ -143,5 +147,4 @@ better2(D,R,M,S1,U1,S2,U2,  S,U) :-
 
 % Joue un coup Random IA 
 % pioche un coup random dans liste des coups possibles
-random(0, B, M, S) :-
-
+% random(0, B, M, S) :-

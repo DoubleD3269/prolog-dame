@@ -79,6 +79,7 @@ make_move2(computer, P, B, B2) :-
     nl,
     write('Computer is thinking about next move...'),
     player_mark(P, M),
+    % minimax(6, B, M, S, U), % Choisir la profondeur de recherche 
     (   computer_can_capture(B, P, LCP)
     ->  random_member([SD, LCaptures], LCP), % on choisit un duo piece de depart, destinations captures possibles
         random_member(SA, LCaptures)         % nn choisit une destination de captures pour SD
