@@ -5,32 +5,31 @@
 % add a com
 %
 
-% déplacement simple : le pion avance d'une ligne
-move(B,[SD, SA],M,B2) :-
-    to_coords(SD,CD),
-    to_coords(SA,CA),
-    CD = [RD, _ColD],
-    CA = [RA, _ColA],
-    1 is abs(RA - RD),
-    blank_mark(E),
-    set_item(B,CA,M,B1),
-    set_item(B1,CD,E,B2),
-    !.
-
-% capture : le pion saute 2 lignes, on vide la case du milieu (pion adverse pris)
-move(B,[SD, SA],M,B3) :-
-    to_coords(SD,CD),
-    to_coords(SA,CA),
+move(B, [SD, SA], M, B3) :-
+    to_coords(SD, CD),
+    to_coords(SA, CA),
     CD = [RD, ColD],
     CA = [RA, ColA],
-    2 is abs(RA - RD),
-    RM is (RA + RD) // 2,
-    ColM is (ColA + ColD) // 2,
-    blank_mark(E),
-    set_item(B,CA,M,B1),
-    set_item(B1,CD,E,B2),
-    set_item(B2,[RM, ColM],E,B3),
+    DirR is sign(RA - RD),
+    DirC is sign(ColA - ColD),
+    parcourt_dame(B, CA, DirR, DirC, CD, B2),
+    set_item(B2, CA, M, B3),
     !.
+
+parcourt_dame(B, CA, _ , _ , Pos, B2) :-
+    Pos = CA,
+    B = B2,
+    !.
+
+parcourt_dame(B, CA, DirR, DirC, Pos, B3) :-
+    blank_mark(E),
+    Pos = [PosR, PosC],
+    set_item(B, [PosR, PosC], E, B2),
+    PosR1 is PosR + DirR,
+    PosC1 is PosC + DirC,
+    parcourt_dame(B2, CA, DirR, DirC, [PosR1, PosC1], B3)
+    .
+
 %.......................................
 % make_move
 %.......................................
@@ -110,6 +109,7 @@ valid_pawn(SD, B, P, LSA) :- % SD=StringDepart B=board, P=player, LSA=ListeCoups
     to_coords(SD,CD),
     get_item(B, CD, V),
     player_mark(P, V),
+    \+ dame(V),
     valid_pawn_capture(CD, B, P, []),   % ce pion ne peut pas prendre
     \+ player_can_capture(B, P),        % et aucun autre pion du joueur non plus
     valid_pawn_move(CD, B, P, LSA), !
@@ -117,8 +117,26 @@ valid_pawn(SD, B, P, LSA) :- % SD=StringDepart B=board, P=player, LSA=ListeCoups
     to_coords(SD,CD),
     get_item(B, CD, V),
     player_mark(P, V),
+    \+ dame(V),
     valid_pawn_capture(CD, B, P, LSA),
-    LSA \= [],                          % ce pion doit pouvoir prendre
+    LSA \= [],
+    !.
+
+valid_pawn(SD, B, P, LSA) :- % SD=StringDepart B=board, P=player, LSA=ListeCoupsPossibles
+    to_coords(SD,CD),
+    get_item(B, CD, V),
+    player_mark(P, V),
+    dame(V),
+    valid_pawn_capture(CD, B, P, []),   % cette dame ne peut pas prendre
+    \+ player_can_capture(B, P),        % et aucun autre pion du joueur non plus
+    valid_pawn_move(CD, B, P, LSA), !
+    ;
+    to_coords(SD,CD),
+    get_item(B, CD, V),
+    player_mark(P, V),
+    dame(V),
+    valid_pawn_capture(CD, B, P, LSA),
+    LSA \= [],
     !.
 
 % vrai si au moins un pion du joueur P peut faire une prise (prise obligatoire)

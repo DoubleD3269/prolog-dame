@@ -72,7 +72,12 @@ player_mark(2, 'o').
 player_mark(2, 'O').
 
 opponent_mark(1, 'o').  %%% shorthand for the inverse mark of the given player
+opponent_mark(1, 'O').
 opponent_mark(2, 'x').
+opponent_mark(2, 'X').
+
+dame('X').
+dame('O').
 
 blank_mark('e').        %%% the mark used in an empty square
 unplayable_mark('u').   %%% mark used in an unplayable square
