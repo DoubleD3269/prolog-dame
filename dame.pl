@@ -168,7 +168,7 @@ goodbye :-
     retract(board(_)),
     retract(player(_,_)),
     read_play_again(V), !,
-    (V == 'Y' ; V == 'y'),
+    (V == "Y" ; V == "y"),
     !,
     run
     .
@@ -182,7 +182,7 @@ read_input(S) :-
     (   S0 == end_of_file
     ->  nl, write('End of input, game aborted.'), nl,
         halt
-    ;   S = S0
+    ;   normalize_space(string(S), S0) % Supprime les espaces parasites (ex: "x " -> "x")
     ).
 
 read_play_again(V) :-
@@ -234,22 +234,22 @@ set_players(N) :-
 
 
 human_playing(M) :-
-    (M == 'x' ; M == 'X'),
+    (M == "x" ; M == "X"),
     asserta( player(1, human) ),
-    asserta( player(2, computer) ), !
-    .
+    asserta( player(2, computer) ), 
+    !.
 
 human_playing(M) :-
-    (M == 'o' ; M == 'O'),
+    (M == "o" ; M == "O"),
     asserta( player(1, computer) ),
-    asserta( player(2, human) ), !
-    .
+    asserta( player(2, human) ), 
+    !.
 
-human_playing(M) :-
+human_playing(_M) :-
     nl,
     write('Please enter X or O.'),
-    set_players(1)
-    .
+    set_players("1")
+    . % <-- "1" en string (et non 1 en entier) pour la cohérence !
 
 
 play(P) :-
