@@ -152,6 +152,13 @@ player_can_capture(B, P) :-
 
     L \= [],
     !.
+player_can_play(B,P):-
+    between(1, 10, R),
+    between(1, 10, C),
+    from_coords(SD,[R,C]),
+    valid_pawn(SD,B,P,L),
+    L \= [],
+    !.
 
 valid_pawn_capture(CD, B, P, LSA) :- valid_pawn_capture2(CD, B, P, [], 0, LSA).
 

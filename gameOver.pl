@@ -17,6 +17,9 @@ game_over(P, B) :-
     .
 
 % quand y a plus de coups possibles
+game_over(P, B) :-
+    \+ player_can_play(B,P)
+    .
 
 %.......................................
 % win
