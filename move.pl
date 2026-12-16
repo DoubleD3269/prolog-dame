@@ -47,7 +47,7 @@ make_move(P, B) :-
     asserta( board(B2) )
     .
 
-make_move2(human, P, B, B2) :-
+make_move2(human, P, B, B3) :-
     nl,
     nl,
     write('Player '),
@@ -60,7 +60,13 @@ make_move2(human, P, B, B2) :-
     write(' move? '),
     read_input(SA),
     member(LSA,SA),
-    move(B, [SD, SA], M, B2), !
+    ( player_can_capture(B, P)
+        -> move(B, [SD, SA], M, B2),
+           to_coords(SA, CA),
+           continuer_rafle(B2, CA, P, B3), !
+        ;
+        move(B, [SD, SA], M, B3)
+    ), !
     .
 
 make_move2(human, P, B, B2) :-
@@ -110,34 +116,30 @@ valid_pawn(SD, B, P, LSA) :- % SD=StringDepart B=board, P=player, LSA=ListeCoups
     get_item(B, CD, V),
     player_mark(P, V),
     \+ dame(V),
-    valid_pawn_capture(CD, B, P, []),   % ce pion ne peut pas prendre
-    \+ player_can_capture(B, P),        % et aucun autre pion du joueur non plus
-    valid_pawn_move(CD, B, P, LSA), !
-    ;
-    to_coords(SD,CD),
-    get_item(B, CD, V),
-    player_mark(P, V),
-    \+ dame(V),
-    valid_pawn_capture(CD, B, P, LSA),
-    LSA \= [],
-    !.
+    (
+        valid_pawn_capture(CD, B, P, []),   % ce pion ne peut pas prendre
+        \+ player_can_capture(B, P),        % et aucun autre pion du joueur non plus
+        valid_pawn_move(CD, B, P, LSA), !
+        ;
+        valid_pawn_capture(CD, B, P, LSA),
+        LSA \= [], !
+    )
+    .
 
 valid_pawn(SD, B, P, LSA) :- % SD=StringDepart B=board, P=player, LSA=ListeCoupsPossibles
     to_coords(SD,CD),
     get_item(B, CD, V),
     player_mark(P, V),
     dame(V),
-    valid_dame_capture(CD, B, P, []),   % cette dame ne peut pas prendre
-    \+ player_can_capture(B, P),        % et aucun autre pion du joueur non plus
-    valid_dame_move(CD, B, LSA), !
-    ;
-    to_coords(SD,CD),
-    get_item(B, CD, V),
-    player_mark(P, V),
-    dame(V),
-    valid_dame_capture(CD, B, P, LSA),
-    LSA \= [],
-    !.
+    (
+        valid_dame_capture(CD, B, P, []),   % cette dame ne peut pas prendre
+        \+ player_can_capture(B, P),        % et aucun autre pion du joueur non plus
+        valid_dame_move(CD, B, LSA), !
+        ;
+        valid_dame_capture(CD, B, P, LSA),
+        LSA \= [], !
+    )
+    .
 
 % vrai si au moins un pion du joueur P peut faire une prise (prise obligatoire)
 player_can_capture(B, P) :-
@@ -531,7 +533,7 @@ dame_atteint(B,[R,C],DR,DC,[R1,C1]):-
     R1 is R + DR,
     C1 is C + DC,
     case_libre(B,[R1,C1]).
-dame_atteint(B,[R,C],DR,DC,Case) :- 
+dame_atteint(B,[R,C],DR,DC,Case) :-
     R1 is R + DR,
     C1 is C + DC,
     case_libre(B,[R1,C1]),
@@ -547,10 +549,45 @@ dame_prend(B,P,[R,C],DR,DC,Case,[R1,C1]):-
     opponent_mark(P,V),
     dame_atteint(B,[R1,C1],DR,DC,Case). %la dame peut se poser sur n'importe quelle case libre derrière la pièce
 % 2 : la voisine est libre, je continue
-dame_prend(B,P,[R,C],DR,DC,Case,Prise):- 
+dame_prend(B,P,[R,C],DR,DC,Case,Prise):-
     R1 is R + DR,
     C1 is C + DC,
     case_libre(B,[R1,C1]),
     dame_prend(B,P,[R1,C1],DR,DC,Case,Prise).
 valid_dame_capture(CD,B,P,LSA) :-
     findall(SA, (direction(DR,DC), dame_prend(B,P,CD,DR,DC,Case,Prise), from_coords(SA,Case)), LSA).
+
+continuer_rafle(B, CD, P, B3) :-
+    get_item(B, CD, V),
+    (dame(V) -> valid_dame_capture(CD,B,P,LSA) ; valid_pawn_capture(CD, B, P, LSA)),
+    LSA = [],
+    B = B3,
+    !.
+
+continuer_rafle(B, CD, P, B3) :-
+    output_board(B),
+    nl,
+    nl,
+    write('Player '),
+    write(P),
+    write(' must play again : capture is still possible.'),
+    nl,
+    from_coords(SD, CD),
+    valid_pawn(SD,B,P,LSA),
+    get_item(B, CD, M), % la pièce déplacée garde sa marque (pion x/o ou dame X/O)
+    write(' move? '),
+    read_input(SA),
+    (
+    member(LSA,SA)
+        -> move(B, [SD, SA], M, B2),
+           to_coords(SA, CA),
+           continuer_rafle(B2, CA, P, B3)
+    ;
+    nl,
+    write('Please make a valid move (capture is mandatory).'),
+    continuer_rafle(B,CD,P,B3)
+    )
+    .
+
+
+
