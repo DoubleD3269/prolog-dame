@@ -1,15 +1,31 @@
-%.......................................
-% game_over
-%.......................................
-% determines when the game is over
-% plus de pions ou plus de coups possibles pour le joueur actif
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% GAMEOVER.PL : FIN DE PARTIE
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Contenu du fichier :
+%   1. Le joueur a-t-il encore des pièces ? ...... pawn_left/2
+%   2. Fin de partie pour un joueur .............. game_over/2
+%   3. Partie nulle ............................... partie_nulle/0
+%   4. Victoire ................................... win/2
+%
+% Un joueur perd quand c'est à lui de jouer et qu'il n'a plus de pièce
+% ou plus aucun coup légal.
 
-% a encore un pion
+
+%.......................................
+% pawn_left(B, P)
+%.......................................
+% Vrai si le joueur P a encore au moins une pièce (pion ou dame) sur le plateau B.
+
 pawn_left(B,P):-
     player_mark(P,M),
     member(B,L), % on check les ss listes
     member(L,M), % on verifie s'il y a un pion du joueur
     !. %s'arrete dès qu'il trouve
+
+%.......................................
+% game_over(P, B)
+%.......................................
+% Vrai si la partie est perdue pour le joueur P sur le plateau B.
 
 % quand on a plus de pièces
 game_over(P, B) :-
@@ -27,24 +43,18 @@ game_over(P, B) :-
 % vrai si limite_nulle(L) coups consécutifs ont été joués sans prise.
 % Séparé de game_over/2 : win(B, x) est défini par game_over(2, B),
 % une nulle ne doit pas être comptée comme une victoire (ni par minimax).
+
 partie_nulle :-
     coups_sans_prise(N),
     limite_nulle(L),
     N >= L.
 
 %.......................................
-% win
+% win(B, Mark)
 %.......................................
-% add a com
-% Vérifie si le joueur ayant x ou o a gagné sur le plateau Board.
+% Vrai si le joueur qui a la marque x (joueur 1) ou o (joueur 2) a gagné sur le plateau B :
+% c'est-à-dire si son adversaire n'a plus de pièce ou plus aucun coup possible.
 
-% condition 1 : adversaire a plus de pions
-% condition 2 : plus de coups possibles
-% condition 3 : declarer forfait ou interrompre le match
-% 2 IA jouent : égalité, on arrête au bout de n tours
-% tu perds quand ton dernier coup t'empêche de jouer pour le prochain tour
-
-% morpion
 win(B, x) :-
     game_over(2, B),
     !.
@@ -52,5 +62,3 @@ win(B, x) :-
 win(B, o) :-
     game_over(1, B),
     !.
-
-

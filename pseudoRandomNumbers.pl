@@ -1,6 +1,9 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% PSEUDO-RANDOM NUMBERS
+%%% PSEUDORANDOMNUMBERS.PL : NOMBRES ALÉATOIRES
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Repris du morpion d'origine (compatibilité avec d'autres compilateurs Prolog).
+% random_seed/0 est appelé par initialize (dame.pl).
+% random_int_1n/2 n'est plus utilisé : minimax utilise random_between/3 de SWI-Prolog.
 
 %.......................................
 % random_seed

@@ -1,73 +1,26 @@
 # prolog-dame
-Projet ALIA 4IF - Jeu de dames en Prolog
+Projet ALIA 4IF (Hexanôme 14) - Jeu de dames international (10 x 10) en Prolog
 
+## Lancer une partie
 
-
-## 1. Initialisation du plateau
-
-- Le plateau est une grille de **10 x 10 cases**.
-- Chaque joueur reçoit **20 pions**.
-- Les pions sont placés **en diagonale** : ils occupent uniquement les cases de la même couleur (les cases foncées), sur les quatre premières rangées de chaque camp.
-- Les deux camps sont séparés par deux rangées vides au centre du plateau.
-
-## 2. Choix du joueur qui commence
-
-- On détermine quel joueur joue en premier (par exemple par tirage au sort ou selon une règle convenue à l'avance).
-- Ensuite, les joueurs jouent **chacun leur tour**.
-
-## 3. Boucle principale : tant qu'il reste des coups possibles
-
-À chaque tour, le joueur courant suit les étapes ci-dessous. La partie continue tant qu'au moins un coup est possible pour le joueur qui doit jouer.
-
-### a. Cas où une capture est possible
-
-- Tant qu'une capture est possible, le joueur **doit** la jouer (la prise est obligatoire).
-  1. **Jouer la capture** : le pion saute par-dessus un pion adverse situé en diagonale, vers la case vide qui se trouve juste derrière. Le pion adverse est retiré du plateau.
-  2. **Coup joué** : une fois la capture effectuée (et les éventuelles captures enchaînées terminées), le tour du joueur s'arrête et on passe au joueur suivant.
-
-### b. Cas où aucune capture n'est possible
-
-- Le joueur déplace un pion **d'une case en diagonale, vers la gauche ou vers la droite**, vers une case libre.
-
-### c. Cas contraire : coup invalide
-
-- Si le coup demandé ne respecte aucune des règles ci-dessus (case occupée, mauvaise direction, capture ignorée alors qu'elle était possible, etc.), le coup est **invalide**.
-- Il est refusé et le joueur doit en proposer un autre.
-
-### d. Promotion en dame
-
-- Lorsqu'un pion **atteint la dernière rangée** du camp adverse, il **devient une dame**.
-- Une dame peut **se déplacer dans toutes les directions** (en diagonale, vers l'avant comme vers l'arrière).
-
-## 4. Fin de partie
-
-- La partie se termine lorsque le joueur dont c'est le tour **n'a plus aucun coup possible** (plus de pions, ou pions bloqués).
-- Ce joueur perd la partie.
-
----
-
-## Résumé en une image
-
+```text
+swipl dame.pl
+?- run.
 ```
-Initialiser le plateau
-        |
-Choisir le premier joueur
-        |
-        v
-+-> Des coups sont possibles ? --non--> Fin de partie
-|           |oui
-|           v
-|   Capture possible ? --oui--> Jouer la capture --+
-|           |non                                   |
-|           v                                      |
-|   Déplacement diagonal valide ? --non--> Coup invalide (on rejoue)
-|           |oui                                   |
-|           v                                      |
-|   Pion en dernière rangée ? --oui--> Devient dame
-|           |                                      |
-+-----------+--------------------------------------+
-        (joueur suivant)
 
+- `Number of human players?` : `0` (ordinateur contre ordinateur), `1` (contre l'ordinateur, on choisit `X` ou `O`) ou `2`.
+- À chaque tour : `pick a pawn :` puis la case de la pièce (ex. `d4`), `move?` puis la case d'arrivée (ex. `e5`).
+- Pendant une rafle, le jeu redemande `move?` tant que la même pièce peut encore prendre.
+- Le joueur 1 joue les `x` (en bas) et commence ; le joueur 2 joue les `o` (en haut). Les dames sont affichées `X` et `O`.
+
+## Règles implémentées
+
+### Plateau
+
+- Grille de **10 x 10** ; seules les cases foncées sont jouables (les cases `///` ne le sont pas).
+- **20 pions** par joueur, sur les quatre premières rangées de chaque camp ; deux rangées vides au centre.
+
+```text
   a   b   c   d   e   f   g   h   i   j
 +---+---+---+---+---+---+---+---+---+---+
 |///| o |///| o |///| o |///| o |///| o | 10
@@ -76,13 +29,13 @@ Choisir le premier joueur
 +---+---+---+---+---+---+---+---+---+---+
 |///| o |///| o |///| o |///| o |///| o | 8
 +---+---+---+---+---+---+---+---+---+---+
-|   |///|   |///|   |///|   |///|   |///| 7
+| o |///| o |///| o |///| o |///| o |///| 7
 +---+---+---+---+---+---+---+---+---+---+
 |///|   |///|   |///|   |///|   |///|   | 6
 +---+---+---+---+---+---+---+---+---+---+
 |   |///|   |///|   |///|   |///|   |///| 5
 +---+---+---+---+---+---+---+---+---+---+
-|///|   |///|   |///|   |///|   |///|   | 4
+|///| x |///| x |///| x |///| x |///| x | 4
 +---+---+---+---+---+---+---+---+---+---+
 | x |///| x |///| x |///| x |///| x |///| 3
 +---+---+---+---+---+---+---+---+---+---+
@@ -93,13 +46,69 @@ Choisir le premier joueur
   a   b   c   d   e   f   g   h   i   j
 ```
 
+### Pions
+
+- **Déplacement** : une case en diagonale, **vers l'avant uniquement**, vers une case libre.
+- **Prise** : saut par-dessus une pièce adverse (pion ou dame) voisine en diagonale, vers la case libre juste derrière, **vers l'avant comme vers l'arrière**.
+
+### Prise obligatoire et rafles
+
+- Si une prise est possible pour **au moins une** pièce du joueur, il **doit** prendre : les autres coups sont refusés.
+- **Rafle** : après une prise, si la même pièce peut encore prendre, elle doit continuer ; le tour ne passe à l'adversaire qu'à la fin de la rafle.
+
+### Promotion et dames
+
+- Un pion qui **termine** son coup sur la dernière rangée adverse devient une **dame** (un pion qui ne fait qu'y passer pendant une rafle n'est pas promu).
+- **Dame volante** : elle se déplace sur toute la diagonale, dans les 4 directions, tant que les cases sont libres.
+- **Prise à distance** : des cases libres, puis **une** pièce adverse, puis n'importe quelle case libre derrière. Deux pièces collées ou une pièce alliée bloquent la prise.
+
+### Fin de partie
+
+- **Défaite** : le joueur dont c'est le tour n'a plus de pièce, ou n'a plus aucun coup légal (pièces bloquées).
+- **Nulle** : après **50 coups consécutifs sans prise** (tous joueurs confondus ; valeur fixée par `limite_nulle/1` dans `dame.pl`).
+
+### Simplifications par rapport au règlement officiel
+
+- **Rafles** : chaque pièce prise est retirée **immédiatement**, et non à la fin de la rafle.
+- **Prise majoritaire** non implémentée : le joueur choisit librement sa prise (et sa rafle) quand plusieurs sont possibles.
+- **Règle de nulle** simplifiée : un seul compteur de coups sans prise (le règlement officiel distingue plusieurs cas de fin de partie avec dames).
+- **Ordinateur** : il ne fait qu'un saut par coup (pas de rafle), et minimax est réglé en profondeur 5 (`max_depth/1`), ce qui est lent.
+
+## Organisation du code
+
+| Fichier | Contenu |
+| --- | --- |
+| `dame.pl` | faits (joueurs, pièces, directions), coordonnées `"d4"` <-> `[R, C]`, programme principal, menus |
+| `move.pl` | coups : application (`move/4`), tour de jeu, rafles, validation (`valid_pawn/4`), prise obligatoire, liste des coups légaux, pions, dames |
+| `gameOver.pl` | fin de partie, victoire, nulle |
+| `promotion.pl` | promotion des pions en dames |
+| `minimax.pl` | intelligence artificielle (minimax) |
+| `output.pl` | affichage |
+| `listProcessing.pl` | listes et accès aux cases (`get_item/3`, `set_item/4`) ; **attention** : `member/2` y est redéfini avec les arguments inversés (`member(Liste, Element)`) |
+| `pseudoRandomNumbers.pl` | initialisation du hasard |
+| `tests/` | tests automatiques des règles |
+
+La structure de départ (boucle de jeu, conventions de nommage, minimax) est reprise du morpion en Prolog de Robert Pinchbeck (CST 381 - Artificial Intelligence, 2006), adaptée au jeu de dames.
+
+## Tests
+
+Depuis la racine du projet :
+
+```text
+swipl -g lancer_tests -t halt tests/run_tests.pl
+```
+
+Les tests couvrent les prises des pions, la prise obligatoire, les déplacements et prises des dames, l'application des coups, la promotion, les rafles (avec saisie au clavier simulée), la fin de partie, la liste des coups légaux et la règle de nulle. Code de retour 0 si tout passe, 1 sinon.
+
 # TODO
+
 - [x] Condition de fin de partie
-
-- [ ] Interprétation du coup joueur (Raph)
-
-- [ ] Coups simples
-- [ ] Capture et capture multiple
+- [x] Interprétation du coup joueur (Raph)
+- [x] Coups simples
+- [x] Capture et capture multiple (rafles)
 - [x] Gestion dame
-
 - [X] Affichage du plateau (Didac)
+- [x] Règle de nulle
+- [ ] Niveaux de l'ordinateur (facile / moyen / difficile)
+- [ ] Rafles pour l'ordinateur
+- [ ] Élagage alpha-bêta pour minimax
