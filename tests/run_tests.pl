@@ -39,7 +39,10 @@ tests_prises_pions :-
     test_coups('J1 i3 prend h4 au bord (vers g5)',      1, ["i3"-x, "h4"-o], "i3", ["g5"]),
     test_coups('pion x prend une dame O',               1, ["d4"-x, "e5"-'O'], "d4", ["f6"]),
     test_coups('pion o prend une dame X',               2, ["e7"-o, "f6"-'X'], "e7", ["g5"]),
-    test_coups('pas de prise en arrière pour un pion',  1, ["d4"-x, "c3"-o], "d4", ["c5", "e5"]).
+    test_coups('J1 prise en arrière (d4 prend c3 vers b2)', 1, ["d4"-x, "c3"-o], "d4", ["b2"]),
+    test_coups('J2 prise en arrière (e7 prend f8 vers g9)', 2, ["e7"-o, "f8"-x], "e7", ["g9"]),
+    test_coups('prise en arrière depuis le coin a1',    1, ["a1"-x, "b2"-o], "a1", ["c3"]),
+    test_coups('pas de prise qui sort du plateau',      2, ["a9"-o, "b10"-x], "a9", ["b8"]).
 
 %.......................................
 tests_prise_obligatoire :-
@@ -51,7 +54,8 @@ tests_prise_obligatoire :-
     test_coups('seul J2 peut prendre : J1 libre',             1, ["e7"-o, "f6"-x, "d8"-o, "a3"-x], "a3", ["b4"]),
     test_coups('seul J2 peut prendre : d8 refusé',            2, ["e7"-o, "f6"-x, "d8"-o, "a3"-x], "d8", refuse),
     test_coups('une dame peut prendre : pion a3 refusé',      1, ["d4"-'X', "f6"-o, "a3"-x], "a3", refuse),
-    test_coups('un pion peut prendre : dame a1 refusée',      1, ["e5"-x, "f6"-o, "a1"-'X'], "a1", refuse).
+    test_coups('un pion peut prendre : dame a1 refusée',      1, ["e5"-x, "f6"-o, "a1"-'X'], "a1", refuse),
+    test_coups('prise en arrière obligatoire : a3 refusé',    1, ["d4"-x, "c3"-o, "a3"-x], "a3", refuse).
 
 %.......................................
 tests_deplacements_dame :-
@@ -106,7 +110,11 @@ tests_rafles :-
     test_jeu('saisie invalide au milieu d''une rafle',    1, ["d4"-x, "e5"-o, "g7"-o], "d4\nf6\na1\nh8\n",
              ["f6"-e, "g7"-e, "h8"-x]),
     test_jeu('promotion seulement en fin de rafle',       1, ["f6"-x, "g7"-o, "g9"-o], "f6\nh8\nf10\n",
-             ["g7"-e, "h8"-e, "g9"-e, "f10"-'X']).
+             ["g7"-e, "h8"-e, "g9"-e, "f10"-'X']),
+    test_jeu('rafle de pion en zigzag avec prise arrière', 1, ["d4"-x, "e5"-o, "e7"-o, "c7"-o], "d4\nf6\nd8\nb6\n",
+             ["d4"-e, "e5"-e, "f6"-e, "e7"-e, "d8"-e, "c7"-e, "b6"-x]),
+    test_jeu('passage par la dernière ligne sans promotion', 1, ["b8"-x, "c9"-o, "e9"-o], "b8\nd10\nf8\n",
+             ["c9"-e, "d10"-e, "e9"-e, "f8"-x]).
 
 %.......................................
 tests_fin_de_partie :-
