@@ -66,6 +66,9 @@ next_player(2, 1).
 inverse_mark('x', 'o'). %%% determines the opposite of the given mark
 inverse_mark('o', 'x').
 
+inverse_player(1, 2).
+inverse_player(2, 1).
+
 player_mark(1, 'x').    %%% the mark for the given player
 player_mark(1, 'X').
 player_mark(2, 'o').
@@ -82,8 +85,9 @@ dame('O').
 blank_mark('e').        %%% the mark used in an empty square
 unplayable_mark('u').   %%% mark used in an unplayable square
 
-maximizing('x').        %%% the player playing x is always trying to maximize the utility of the board position
-minimizing('o').        %%% the player playing o is always trying to minimize the utility of the board position
+maximizing(1).        %%% the player playing x is always trying to maximize the utility of the board position
+minimizing(2).        %%% the player playing o is always trying to minimize the utility of the board position
+max_depth(5).           %%% the depth of the minimax search
 
 % direction(DR, DC) : les 4 diagonales
 direction(-1, -1).    % haut-gauche
@@ -179,7 +183,7 @@ goodbye :-
     retract(board(_)),
     retract(player(_,_)),
     read_play_again(V), !,
-    (V == 'Y' ; V == 'y'),
+    (V == "Y" ; V == "y"),
     !,
     run
     .
@@ -193,7 +197,7 @@ read_input(S) :-
     (   S0 == end_of_file
     ->  nl, write('End of input, game aborted.'), nl,
         halt
-    ;   S = S0
+    ;   normalize_space(string(S), S0) % Supprime les espaces parasites (ex: "x " -> "x")
     ).
 
 read_play_again(V) :-
@@ -245,22 +249,22 @@ set_players(N) :-
 
 
 human_playing(M) :-
-    (M == 'x' ; M == 'X'),
+    (M == "x" ; M == "X"),
     asserta( player(1, human) ),
-    asserta( player(2, computer) ), !
-    .
+    asserta( player(2, computer) ), 
+    !.
 
 human_playing(M) :-
-    (M == 'o' ; M == 'O'),
+    (M == "o" ; M == "O"),
     asserta( player(1, computer) ),
-    asserta( player(2, human) ), !
-    .
+    asserta( player(2, human) ), 
+    !.
 
-human_playing(M) :-
+human_playing(_M) :-
     nl,
     write('Please enter X or O.'),
-    set_players(1)
-    .
+    set_players("1")
+    . % <-- "1" en string (et non 1 en entier) pour la cohérence !
 
 
 play(P) :-
