@@ -79,14 +79,17 @@ make_move2(computer, P, B, B2) :-
     nl,
     write('Computer is thinking about next move...'),
     player_mark(P, M),
-    % minimax(6, B, M, S, U), % Choisir la profondeur de recherche 
-    (   computer_can_capture(B, P, LCP)
-    ->  random_member([SD, LCaptures], LCP), % on choisit un duo piece de depart, destinations captures possibles
-        random_member(SA, LCaptures)         % nn choisit une destination de captures pour SD
-    ;   computer_can_move(B, P, LMP),        % Sinon, on check les déplacements simples
-        random_member([SD, LMoves], LMP),
-        random_member(SA, LMoves)
-    ),
+    minimax(0, B, P, [SD,SA], _U), % Choisir la profondeur de recherche 
+    % (   computer_can_capture(B, P, LCP)
+    % ->  %nl, write(LCP), nl
+    %     random_member([SD, LCaptures], LCP), % on choisit un duo piece de depart, destinations captures possibles
+    %     random_member(SA, LCaptures)         % on choisit une destination de captures pour SD
+    % ;   computer_can_move(B, P, LMP),        % Sinon, on check les déplacements simples
+    %     random_member([SD, LMoves], LMP),
+    %     random_member(SA, LMoves)
+    % ),
+    to_coords(SD, CD),
+    get_item(B, CD, M),
     move(B, [SD, SA], M, B2),
     nl, 
     nl,

@@ -8,7 +8,7 @@
 count_pawns(B,P,N) :-
     append(B, C),
     include(player_mark(P), C, L),
-    length(L,N),
+    length(L,N)
     .
 
 utility(B,U) :-
@@ -27,33 +27,66 @@ utility(B,U) :-
 % La difference des pions de X avec ceux de O
 % X veut maximiser la position donc plus il a de pions plus il est proche de gagner
 utility(B,U) :-
-    U1 = count_pawn(B, 1, N1), % Joueur x
-    U2 = count_pawn(B, 2, N2), % Joueur o
-    U = U1 - U2,
+    count_pawns(B, 1, N1), % Joueur x
+    count_pawns(B, 2, N2), % Joueur o
+    U is N1 - N2
     .
 
 
 %.......................................
 % minimax
 % TODO : 
-%   - changer fct moves pour récupérer la liste des coups possibles
-%   - probablement changer M (Mark) to P (Player)
 %   - gérer fin de partie si Dames
-%   - etc.
+%   - Rajouter Elagage Alpha et Beta pour optimiser minimax
 %.......................................
 
-minimax(D,B,M,S,U) :-
-    D2 is D + 1,
-    moves(B,L),          %%% get the list of available moves
+%%% get the list of available moves : [a7,[b6]],[c7,[b6,d6]],[e7,[d6,f6]],[g7,[f6,h6]],[i7,[h6,j6]]]
+available_moves(B, P, Moves) :-
+    (   computer_can_capture(B, P, L), L \== []
+    ->  true
+    ;   computer_can_move(B, P, L)
+    ),
+    flatten_moves(L, Moves).
+
+% [[a7,[b6]],[c7,[b6,d6]]]  ->  [[a7,b6],[c7,b6],[c7,d6]]
+% flatten_moves(Grouped, Moves) :-
+%     findall([From, To],
+%             ( lists:member([From, Tos], Grouped), lists:member(To, Tos) ),
+%             Moves).
+flatten_moves([], []).
+flatten_moves([[From, Tos]|Rest], Moves) :-
+    maplist(make_pair(From), Tos, Here),
+    flatten_moves(Rest, More),
+    append(Here, More, Moves).
+
+make_pair(From, To, [From, To]).
+
+
+% Applique un coup pour la simulation : la marque est lue sur la case de départ
+simulate_move(B, [SD, SA], B2) :-
+    to_coords(SD, CD),
+    get_item(B, CD, M),
+    move(B, [SD, SA], M, B1),
+    promote(B1, B2).
+
+
+
+minimax(D,B,P,S,U) :-
+    max_depth(Max),
+    D < Max,
+    \+ win(B,'x'),
+    \+ win(B,'o'),
+    available_moves(B, P, L),
+    L \== [],
     !,
-    best(D2,B,M,L,S,U),  %%% recursively determine the best available move
-    !
+    D2 is D + 1,
+    best(D2,B,P,L,S,U)
     .
 
 % if there are no more available moves,
 % then the minimax value is the utility of the given board position
 
-minimax(D,B,M,S,U) :-
+minimax(_,B,_,none,U) :-
     utility(B,U)
     .
 
@@ -64,30 +97,25 @@ minimax(D,B,M,S,U) :-
 % determines the best move in a given list of moves by recursively calling minimax
 %
 
-% if there is only one move left in the list...
-
-best(D,B,M,[S1],S,U) :-
-    move(B,S1,M,B2),        %%% apply that move to the board,
-    inverse_mark(M,M2),
+% un seul coup restant
+best(D,B,P,[M],M,U) :-
     !,
-    minimax(D,B2,M2,_S,U),  %%% then recursively search for the utility value of that move.
-    S = S1, !,
-    output_value(D,S,U),
-    !
+    evaluate(D, B, P, M, U),
+    output_value(D,M,U)
     .
 
 % if there is more than one move in the list...
-
-best(D,B,M,[S1|T],S,U) :-
-    move(B,S1,M,B2),             %%% apply the first move (in the list) to the board,
-    inverse_mark(M,M2),
-    !,
-    minimax(D,B2,M2,_S,U1),      %%% recursively search for the utility value of that move,
-    best(D,B,M,T,S2,U2),         %%% determine the best move of the remaining moves,
-    output_value(D,S1,U1),
-    better(D,M,S1,U1,S2,U2,S,U)  %%% and choose the better of the two moves (based on their respective utility values)
+best(D,B,P,[M|T],S,U) :-
+    evaluate(D, B, P, M, U1),
+    best(D,B,P,T,S2,U2),         %%% determine the best move of the remaining moves,
+    output_value(D,M,U1),
+    better(P,M,U1,S2,U2,S,U)  %%% and choose the better of the two moves (based on their respective utility values)
     .
 
+evaluate(D, B, P, S, U) :-
+    simulate_move(B, S, B2),
+    inverse_player(P, P2),
+    minimax(D, B2, P2, _, U).
 
 %.......................................
 % better
@@ -96,55 +124,30 @@ best(D,B,M,[S1|T],S,U) :-
 %
 % if both moves have the same utility value, then one is chosen at random.
 
-better(D,M,S1,U1,S2,U2,     S,U) :-
-    maximizing(M),                     %%% if the player is maximizing
+better(P,S1,U1,S2,U2,S1,U1) :-
+    maximizing(P),                     %%% if the player is maximizing
     U1 > U2,                           %%% then greater is better.
-    S = S1,
-    U = U1,
+    % S = S1,
+    % U = U1,
     !
     .
 
-better(D,M,S1,U1,S2,U2,     S,U) :-
-    minimizing(M),                     %%% if the player is minimizing,
+better(P,S1,U1,S2,U2,S1,U1) :-
+    minimizing(P),                     %%% if the player is minimizing,
     U1 < U2,                           %%% then lesser is better.
-    S = S1,
-    U = U1,
+    % S = S1,
+    % U = U1,
     !
     .
 
-better(D,M,S1,U1,S2,U2,     S,U) :-
-    U1 == U2,                          %%% if moves have equal utility,
-    random_int_1n(10,R),               %%% then pick one of them at random
-    better2(D,R,M,S1,U1,S2,U2,S,U),
-    !
+better(P,S1,U1,S2,U2,S,U) :-
+    U1 =:= U2,                         %%% if moves have equal utility,
+    !,
+    random_between(1,10,R),               %%% then pick one of them at random
+    ( R < 6 -> 
+        S = S1, U = U1
+    ;   S = S2, U = U2
+    )
     .
 
-better(D,M,S1,U1,S2,U2,     S,U) :-        %%% otherwise, second move is better
-    S = S2,
-    U = U2,
-    !
-    .
-
-
-%.......................................
-% better2
-%.......................................
-% randomly selects two squares of the same utility value given a single probability
-%
-
-better2(D,R,M,S1,U1,S2,U2,  S,U) :-
-    R < 6,
-    S = S1,
-    U = U1,
-    !
-    .
-
-better2(D,R,M,S1,U1,S2,U2,  S,U) :-
-    S = S2,
-    U = U2,
-    !
-    . 
-
-% Joue un coup Random IA 
-% pioche un coup random dans liste des coups possibles
-% random(0, B, M, S) :-
+better(P,S1,U1,S2,U2,S2,U2).        %%% otherwise, second move is better

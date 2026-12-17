@@ -66,6 +66,9 @@ next_player(2, 1).
 inverse_mark('x', 'o'). %%% determines the opposite of the given mark
 inverse_mark('o', 'x').
 
+inverse_player(1, 2).
+inverse_player(2, 1).
+
 player_mark(1, 'x').    %%% the mark for the given player
 player_mark(1, 'X').
 player_mark(2, 'o').
@@ -77,8 +80,9 @@ opponent_mark(2, 'x').
 blank_mark('e').        %%% the mark used in an empty square
 unplayable_mark('u').   %%% mark used in an unplayable square
 
-maximizing('x').        %%% the player playing x is always trying to maximize the utility of the board position
-minimizing('o').        %%% the player playing o is always trying to minimize the utility of the board position
+maximizing(1).        %%% the player playing x is always trying to maximize the utility of the board position
+minimizing(2).        %%% the player playing o is always trying to minimize the utility of the board position
+max_depth(5).           %%% the depth of the minimax search
 
 from_coords(_,[]) :- !,fail.
 to_coords("",_) :- !,fail.
