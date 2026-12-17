@@ -89,6 +89,11 @@ maximizing(1).        %%% the player playing x is always trying to maximize the 
 minimizing(2).        %%% the player playing o is always trying to minimize the utility of the board position
 max_depth(5).           %%% the depth of the minimax search
 
+%%% Règle de nulle : la partie est nulle après limite_nulle(N) coups consécutifs sans prise
+%%% (tous joueurs confondus). Évite les parties sans fin entre dames.
+:- dynamic coups_sans_prise/1.  %%% nombre de coups consécutifs joués sans prise
+limite_nulle(50).               %%% choix arbitraire : 50 coups (25 par joueur), à ajuster
+
 % direction(DR, DC) : les 4 diagonales
 direction(-1, -1).    % haut-gauche
 direction(-1,  1).    % haut-droite
@@ -160,6 +165,8 @@ hello :-
 
 initialize :-
     random_seed,          %%% use current time to initialize random number generator
+    retractall(coups_sans_prise(_)),  %%% règle de nulle : compteur remis à zéro
+    assertz(coups_sans_prise(0)),
     blank_mark(E),
     unplayable_mark(U),
     asserta( board([[ U ,'o', U ,'o', U ,'o', U ,'o', U ,'o'],
@@ -182,6 +189,7 @@ goodbye :-
     output_winner(B),
     retract(board(_)),
     retract(player(_,_)),
+    retractall(coups_sans_prise(_)),
     read_play_again(V), !,
     (V == "Y" ; V == "y"),
     !,
@@ -271,6 +279,7 @@ play(P) :-
     board(B), !,
     output_board(B), !,
     not(game_over(P, B)), !,
+    \+ partie_nulle, !,          %%% règle de nulle : trop de coups sans prise
     make_move(P, B), !,
     next_player(P, P2), !,
     play(P2), !

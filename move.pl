@@ -37,15 +37,49 @@ parcourt_dame(B, CA, DirR, DirC, Pos, B3) :-
 % then applies that move to the given board
 %
 
+%.......................................
+% available_move / available_moves
+%.......................................
+% available_move(B, P, SD, SA) : réussit une fois par coup légal du joueur P,
+% de la case SD vers la case SA (chaînes, ex. "d4" et "e5").
+% valid_pawn gère déjà les pions, les dames et la prise obligatoire :
+% si une prise existe, les pièces qui ne peuvent pas prendre sont refusées.
+available_move(B, P, SD, SA) :-
+    between(1, 10, R),
+    between(1, 10, C),
+    from_coords(SD, [R, C]),
+    valid_pawn(SD, B, P, LSA),
+    member(LSA, SA).              % member du projet : member(Liste, Element)
+
+% available_moves(B, P, LMoves) : liste triée et sans doublons de tous les
+% coups légaux [SD, SA] du joueur P. Échoue si P n'a aucun coup
+% (contrairement à findall, setof échoue quand il n'y a aucune solution).
+available_moves(B, P, LMoves) :-
+    setof([SD, SA], available_move(B, P, SD, SA), LMoves).
+
 make_move(P, B) :-
     player(P, Type),
+    % prise obligatoire : si une prise est possible avant le coup, le coup joué en est une
+    ( player_can_capture(B, P) -> Prise = oui ; Prise = non ),
 
     make_move2(Type, P, B, B1),
     promote(B1, B2),          % un pion arrivé sur la dernière ligne devient une dame
 
     retract( board(_) ),
-    asserta( board(B2) )
+    asserta( board(B2) ),
+    maj_coups_sans_prise(Prise)   % règle de nulle
     .
+
+% maj_coups_sans_prise(Prise) : remet le compteur à 0 après une prise, sinon l'augmente de 1.
+% Seul make_move modifie ce compteur : move/4 reste pur, car minimax l'appelle sur des coups simulés.
+maj_coups_sans_prise(oui) :-
+    !,
+    retractall(coups_sans_prise(_)),
+    assertz(coups_sans_prise(0)).
+maj_coups_sans_prise(non) :-
+    ( retract(coups_sans_prise(N)) -> true ; N = 0 ),   % 0 si le compteur n'existe pas encore
+    N1 is N + 1,
+    assertz(coups_sans_prise(N1)).
 
 make_move2(human, P, B, B3) :-
     nl,
@@ -83,7 +117,6 @@ make_move2(computer, P, B, B2) :-
     nl,
     nl,
     write('Computer is thinking about next move...'),
-    player_mark(P, M),
     minimax(0, B, P, [SD,SA], _U), % Choisir la profondeur de recherche
     % (   computer_can_capture(B, P, LCP)
     % ->  %nl, write(LCP), nl

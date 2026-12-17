@@ -23,7 +23,7 @@ utility(B,U) :-
     !
     .
 
-% Heuristique of minimax : 
+% Heuristique of minimax :
 % La difference des pions de X avec ceux de O
 % X veut maximiser la position donc plus il a de pions plus il est proche de gagner
 utility(B,U) :-
@@ -35,32 +35,10 @@ utility(B,U) :-
 
 %.......................................
 % minimax
-% TODO : 
+% TODO :
 %   - gérer fin de partie si Dames
 %   - Rajouter Elagage Alpha et Beta pour optimiser minimax
 %.......................................
-
-%%% get the list of available moves : [a7,[b6]],[c7,[b6,d6]],[e7,[d6,f6]],[g7,[f6,h6]],[i7,[h6,j6]]]
-available_moves(B, P, Moves) :-
-    (   computer_can_capture(B, P, L), L \== []
-    ->  true
-    ;   computer_can_move(B, P, L)
-    ),
-    flatten_moves(L, Moves).
-
-% [[a7,[b6]],[c7,[b6,d6]]]  ->  [[a7,b6],[c7,b6],[c7,d6]]
-% flatten_moves(Grouped, Moves) :-
-%     findall([From, To],
-%             ( lists:member([From, Tos], Grouped), lists:member(To, Tos) ),
-%             Moves).
-flatten_moves([], []).
-flatten_moves([[From, Tos]|Rest], Moves) :-
-    maplist(make_pair(From), Tos, Here),
-    flatten_moves(Rest, More),
-    append(Here, More, Moves).
-
-make_pair(From, To, [From, To]).
-
 
 % Applique un coup pour la simulation : la marque est lue sur la case de départ
 simulate_move(B, [SD, SA], B2) :-
@@ -144,7 +122,7 @@ better(P,S1,U1,S2,U2,S,U) :-
     U1 =:= U2,                         %%% if moves have equal utility,
     !,
     random_between(1,10,R),               %%% then pick one of them at random
-    ( R < 6 -> 
+    ( R < 6 ->
         S = S1, U = U1
     ;   S = S2, U = U2
     )

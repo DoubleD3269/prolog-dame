@@ -28,6 +28,13 @@ output_winner(B) :-
     !
     .
 
+output_winner(_) :-
+    partie_nulle,
+    limite_nulle(L),
+    format('Draw: ~w moves in a row without capture.', [L]),
+    !
+    .
+
 output_winner(B) :-
     write('No winner.')
     .

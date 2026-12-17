@@ -22,6 +22,17 @@ game_over(P, B) :-
     .
 
 %.......................................
+% partie_nulle
+%.......................................
+% vrai si limite_nulle(L) coups consécutifs ont été joués sans prise.
+% Séparé de game_over/2 : win(B, x) est défini par game_over(2, B),
+% une nulle ne doit pas être comptée comme une victoire (ni par minimax).
+partie_nulle :-
+    coups_sans_prise(N),
+    limite_nulle(L),
+    N >= L.
+
+%.......................................
 % win
 %.......................................
 % add a com

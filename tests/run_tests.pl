@@ -23,6 +23,8 @@ lancer_tests :-
     tests_promotion,
     tests_rafles,
     tests_fin_de_partie,
+    tests_coups_possibles,
+    tests_nulle,
     bilan.
 
 %.......................................
@@ -123,3 +125,56 @@ tests_fin_de_partie :-
     test_fin('J1 peut jouer',             1, ["a1"-x, "c5"-o],         continue, ""),
     test_fin('J2 n''a plus de pièces',    2, ["a1"-x],                 over,     "X wins."),
     test_fin('J1 avec une seule dame',    1, ["e5"-'X', "j10"-o],      continue, "").
+
+%.......................................
+% available_moves(B, P, L) : liste triée de tous les coups légaux [Départ, Arrivée]
+test_tous_coups(Nom, P, B, Attendu) :-
+    (   available_moves(B, P, L) -> Obtenu = L ; Obtenu = echoue ),
+    verifier(Nom, Obtenu, Attendu).
+
+tests_coups_possibles :-
+    section('Tous les coups d''un joueur (available_moves)'),
+    initialize, board(B0),
+    test_tous_coups('position de départ, J1 : 9 coups', 1, B0,
+        [["b4","a5"], ["b4","c5"], ["d4","c5"], ["d4","e5"], ["f4","e5"],
+         ["f4","g5"], ["h4","g5"], ["h4","i5"], ["j4","i5"]]),
+    plateau(["d4"-'X', "f6"-o, "a1"-x], B1),
+    test_tous_coups('prise de dame obligatoire : seulement les prises', 1, B1,
+        [["d4","g7"], ["d4","h8"], ["d4","i9"], ["d4","j10"]]),
+    plateau(["a1"-x, "b2"-o, "c3"-o], B2),
+    test_tous_coups('joueur bloqué : échoue', 1, B2, echoue),
+    plateau(["d4"-'X', "j10"-o], B3),
+    (   available_moves(B3, 1, L3) -> length(L3, N3) ; N3 = echoue ),
+    verifier('dame seule en d4 : 14 coups', N3, 14).
+
+%.......................................
+% Règle de nulle : compteur coups_sans_prise/1 et partie_nulle/0
+compteur(N) :- retractall(coups_sans_prise(_)), assertz(coups_sans_prise(N)).
+
+test_compteur(Nom, P, Pieces, Saisie, Avant, Attendu) :-
+    compteur(Avant),
+    plateau(Pieces, B),
+    jouer(P, B, Saisie, _),
+    ( coups_sans_prise(N) -> true ; N = absent ),
+    verifier(Nom, N, Attendu).
+
+tests_nulle :-
+    section('Règle de nulle'),
+    test_compteur('coup simple : compteur 5 -> 6',  1, ["c3"-x, "j10"-o], "c3\nd4\n", 5, 6),
+    test_compteur('prise : compteur 5 -> 0',        1, ["d4"-x, "e5"-o], "d4\nf6\n", 5, 0),
+    test_compteur('rafle : compteur 7 -> 0',        1, ["d4"-x, "e5"-o, "g7"-o], "d4\nf6\nh8\n", 7, 0),
+    test_compteur('coup de dame sans prise : 3 -> 4', 1, ["d4"-'X', "j10"-o], "d4\ng7\n", 3, 4),
+    limite_nulle(L), Lm1 is L - 1,
+    compteur(Lm1), ( partie_nulle -> R1 = nulle ; R1 = continue ),
+    verifier('limite - 1 coups sans prise : la partie continue', R1, continue),
+    compteur(L),   ( partie_nulle -> R2 = nulle ; R2 = continue ),
+    verifier('limite atteinte : partie nulle', R2, nulle),
+    plateau(["d4"-'X', "j10"-o], Bn),
+    with_output_to(string(Msg), output_winner(Bn)),
+    format(string(MsgAttendu), "Draw: ~w moves in a row without capture.", [L]),
+    verifier('message de fin en cas de nulle', Msg, MsgAttendu),
+    retractall(coups_sans_prise(_)),
+    ( partie_nulle -> R3 = nulle ; R3 = continue ),
+    verifier('sans compteur (avant initialize) : pas de nulle', R3, continue),
+    initialize, ( coups_sans_prise(N0) -> true ; N0 = absent ),
+    verifier('initialize remet le compteur à 0', N0, 0).
