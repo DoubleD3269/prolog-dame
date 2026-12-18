@@ -9,6 +9,7 @@ swipl dame.pl
 ```
 
 - `Number of human players?` : `0` (ordinateur contre ordinateur), `1` (contre l'ordinateur, on choisit `X` ou `O`) ou `2`.
+- `Computer level?` : pour chaque ordinateur, `1` (facile), `2` (moyen) ou `3` (difficile) ; voir [Niveaux de l'ordinateur](#niveaux-de-lordinateur).
 - À chaque tour : `pick a pawn :` puis la case de la pièce (ex. `d4`), `move?` puis la case d'arrivée (ex. `e5`).
 - Pendant une rafle, le jeu redemande `move?` tant que la même pièce peut encore prendre.
 - Le joueur 1 joue les `x` (en bas) et commence ; le joueur 2 joue les `o` (en haut). Les dames sont affichées `X` et `O`.
@@ -72,7 +73,21 @@ swipl dame.pl
 - **Rafles** : chaque pièce prise est retirée **immédiatement**, et non à la fin de la rafle.
 - **Prise majoritaire** non implémentée : le joueur choisit librement sa prise (et sa rafle) quand plusieurs sont possibles.
 - **Règle de nulle** simplifiée : un seul compteur de coups sans prise (le règlement officiel distingue plusieurs cas de fin de partie avec dames).
-- **Ordinateur** : il ne fait qu'un saut par coup (pas de rafle), et minimax est réglé en profondeur 5 (`max_depth/1`), ce qui est lent.
+- **Ordinateur** : il termine ses rafles automatiquement, mais sa recherche (minimax / alpha-bêta) ne simule que le premier saut de chaque coup : elle n'anticipe pas la suite d'une rafle.
+
+## Niveaux de l'ordinateur
+
+| Niveau | Algorithme | Profondeur | Évaluation d'une position |
+| --- | --- | --- | --- |
+| 1 - facile | un coup légal au hasard | - | - |
+| 2 - moyen | minimax | 2 coups | différence du nombre de pièces |
+| 3 - difficile | minimax avec élagage alpha-bêta | 4 coups | heuristique améliorée (ci-dessous) |
+
+- Les coups examinés viennent de `available_moves/3` : tous les niveaux respectent la prise obligatoire et jouent les dames correctement.
+- **Rafles** : après une prise, l'ordinateur enchaîne automatiquement les prises suivantes de la même pièce (`rafle_ordinateur/5`) ; s'il a le choix, le niveau facile prend au hasard, les niveaux moyen et difficile prennent la suite qui donne la meilleure position selon l'heuristique améliorée.
+- **Heuristique améliorée** (`utility_avancee/2`, choix de conception) : pion = 10 points + 1 par rangée d'avance vers la promotion, dame = 30 points, victoire = ±10000. La valeur d'une position est la différence entre les deux joueurs.
+- **Élagage alpha-bêta** (`alphabeta/7`) : donne la même valeur que minimax mais évite d'examiner les branches que l'adversaire ne laisserait jamais jouer. Un test le compare à un minimax complet.
+- Profondeurs et niveaux : faits `profondeur/2` et `niveau/2` dans `dame.pl`.
 
 ## Organisation du code
 
@@ -82,7 +97,7 @@ swipl dame.pl
 | `move.pl` | coups : application (`move/4`), tour de jeu, rafles, validation (`valid_pawn/4`), prise obligatoire, liste des coups légaux, pions, dames |
 | `gameOver.pl` | fin de partie, victoire, nulle |
 | `promotion.pl` | promotion des pions en dames |
-| `minimax.pl` | intelligence artificielle (minimax) |
+| `minimax.pl` | intelligence artificielle : minimax, heuristiques, élagage alpha-bêta |
 | `output.pl` | affichage |
 | `listProcessing.pl` | listes et accès aux cases (`get_item/3`, `set_item/4`) ; **attention** : `member/2` y est redéfini avec les arguments inversés (`member(Liste, Element)`) |
 | `pseudoRandomNumbers.pl` | initialisation du hasard |
@@ -98,7 +113,7 @@ Depuis la racine du projet :
 swipl -g lancer_tests -t halt tests/run_tests.pl
 ```
 
-Les tests couvrent les prises des pions, la prise obligatoire, les déplacements et prises des dames, l'application des coups, la promotion, les rafles (avec saisie au clavier simulée), la fin de partie, la liste des coups légaux et la règle de nulle. Code de retour 0 si tout passe, 1 sinon.
+Les tests couvrent les prises des pions, la prise obligatoire, les déplacements et prises des dames, l'application des coups, la promotion, les rafles (avec saisie au clavier simulée), la fin de partie, la liste des coups légaux, la règle de nulle, les niveaux de l'ordinateur, l'heuristique, l'alpha-bêta et les rafles de l'ordinateur. Code de retour 0 si tout passe, 1 sinon.
 
 # TODO
 
@@ -109,6 +124,6 @@ Les tests couvrent les prises des pions, la prise obligatoire, les déplacements
 - [x] Gestion dame
 - [X] Affichage du plateau (Didac)
 - [x] Règle de nulle
-- [ ] Niveaux de l'ordinateur (facile / moyen / difficile)
-- [ ] Rafles pour l'ordinateur
-- [ ] Élagage alpha-bêta pour minimax
+- [x] Niveaux de l'ordinateur (facile / moyen / difficile)
+- [x] Élagage alpha-bêta et heuristique améliorée (niveau difficile)
+- [x] Rafles pour l'ordinateur

@@ -6,6 +6,11 @@
 %   2. Simulation d'un coup ............. simulate_move/3
 %   3. Minimax .......................... minimax/5
 %   4. Choix du meilleur coup ........... best/6, evaluate/5, better/7
+%   5. Heuristique améliorée ............ utility_avancee/2, valeur_joueur/3, valeur_piece/4
+%   6. Élagage alpha-bêta ............... alphabeta/7, ab_meilleur/8, ab_suite/10
+%
+% Niveaux (voir make_move2 dans move.pl) : moyen = minimax + utility/2 (parties 1 à 4),
+% difficile = alpha-bêta + utility_avancee/2 (parties 5 et 6).
 %
 % Le joueur 1 (x) maximise l'utilité, le joueur 2 (o) la minimise.
 % Les coups légaux viennent de available_moves/3 (move.pl), qui gère pions,
@@ -13,7 +18,6 @@
 %
 % TODO :
 %   - gérer fin de partie si Dames
-%   - Rajouter Elagage Alpha et Beta pour optimiser minimax
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -177,3 +181,164 @@ better(_P,S1,U1,S2,U2,S,U) :-
     .
 
 better(_P,_S1,_U1,S2,U2,S2,U2).        %%% otherwise, second move is better
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% 5. HEURISTIQUE AMÉLIORÉE (niveau difficile)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%.......................................
+% utility_avancee(B, U)
+%.......................................
+% Valeur de la position B du point de vue du joueur 1 (x, qui maximise) :
+% +10000 si x a gagné, -10000 si o a gagné, sinon la différence des valeurs
+% des pièces de chaque joueur (voir valeur_piece/4).
+
+utility_avancee(B, 10000) :-
+    win(B, x),
+    !.
+
+utility_avancee(B, -10000) :-
+    win(B, o),
+    !.
+
+utility_avancee(B, U) :-
+    valeur_joueur(B, 1, V1),
+    valeur_joueur(B, 2, V2),
+    U is V1 - V2.
+
+%.......................................
+% valeur_joueur(B, P, V)
+%.......................................
+% Somme des valeurs de toutes les pièces du joueur P sur le plateau B.
+
+valeur_joueur(B, P, V) :-
+    findall(VP,
+            ( nth1(R, B, Ligne),
+              nth1(_C, Ligne, M),
+              player_mark(P, M),
+              valeur_piece(P, M, R, VP) ),
+            Valeurs),
+    sum_list(Valeurs, V).
+
+%.......................................
+% valeur_piece(P, M, R, V)
+%.......................................
+% Valeur d'une pièce M du joueur P sur la ligne R (choix de conception) :
+%   - dame : 30 (vaut trois pions) ;
+%   - pion : 10, plus 1 par rangée d'avance vers la promotion
+%     (x part du bas, ligne 10, et monte ; o part du haut, ligne 1, et descend).
+% L'avance (au plus 9) reste inférieure à la valeur d'un pion : le matériel prime.
+
+valeur_piece(_P, M, _R, 30) :-
+    dame(M),
+    !.
+
+valeur_piece(1, _M, R, V) :-
+    V is 10 + (10 - R).
+
+valeur_piece(2, _M, R, V) :-
+    V is 10 + (R - 1).
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% 6. ÉLAGAGE ALPHA-BÊTA (niveau difficile)
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Même recherche que minimax, avec deux bornes :
+%   Alpha : valeur que le joueur 1 (MAX) est déjà sûr d'obtenir ailleurs ;
+%   Beta  : valeur que le joueur 2 (MIN) est déjà sûr d'obtenir ailleurs.
+% Si un coup donne une valeur hors de [Alpha, Beta], l'adversaire ne laissera
+% jamais la partie arriver là : les coups restants ne sont pas examinés (coupure).
+% Résultat identique à minimax (avec la même heuristique), mais beaucoup moins de positions évaluées.
+
+%.......................................
+% alphabeta(D, B, P, Alpha, Beta, Coup, Val)
+%.......................................
+% D : profondeur courante, B : plateau, P : joueur qui doit jouer,
+% Coup : meilleur coup trouvé ([SD, SA], ou none), Val : sa valeur.
+% Appel initial : alphabeta(0, B, P, -100000, 100000, Coup, Val).
+
+% tant que la profondeur maximale n'est pas atteinte et que la partie continue
+alphabeta(D, B, P, Alpha, Beta, Coup, Val) :-
+    max_depth(Max),
+    D < Max,
+    \+ win(B, x),
+    \+ win(B, o),
+    available_moves(B, P, Coups),
+    !,
+    D1 is D + 1,
+    ab_meilleur(Coups, D1, B, P, Alpha, Beta, Coup, Val).
+
+% feuille (profondeur maximale, partie finie ou aucun coup) : on évalue la position
+alphabeta(_D, B, _P, _Alpha, _Beta, none, Val) :-
+    utility_avancee(B, Val).
+
+%.......................................
+% ab_meilleur(Coups, D, B, P, Alpha, Beta, MeilleurCoup, MeilleureVal)
+%.......................................
+% Évalue le premier coup de la liste (en lançant alpha-bêta pour l'adversaire),
+% puis décide avec ab_suite s'il faut examiner les coups restants.
+
+ab_meilleur([Coup|Coups], D, B, P, Alpha, Beta, MCoup, MVal) :-
+    simulate_move(B, Coup, B2),
+    inverse_player(P, P2),
+    alphabeta(D, B2, P2, Alpha, Beta, _, Val),
+    ab_suite(Coups, D, B, P, Alpha, Beta, Coup, Val, MCoup, MVal).
+
+%.......................................
+% ab_suite(Coups, D, B, P, Alpha, Beta, Coup, Val, MCoup, MVal)
+%.......................................
+% Coup / Val : le coup qui vient d'être évalué. Coups : ceux qui restent.
+
+% plus aucun coup à examiner : le coup évalué est le meilleur
+ab_suite([], _D, _B, _P, _Alpha, _Beta, Coup, Val, Coup, Val) :-
+    !.
+
+% coupure bêta : MAX a trouvé au moins Beta, MIN ne choisira jamais cette branche
+ab_suite(_Coups, _D, _B, P, _Alpha, Beta, Coup, Val, Coup, Val) :-
+    maximizing(P),
+    Val >= Beta,
+    !.
+
+% coupure alpha : MIN a trouvé au plus Alpha, MAX ne choisira jamais cette branche
+ab_suite(_Coups, _D, _B, P, Alpha, _Beta, Coup, Val, Coup, Val) :-
+    minimizing(P),
+    Val =< Alpha,
+    !.
+
+% pas de coupure : on resserre les bornes, on cherche le meilleur des coups restants
+% et on garde le meilleur des deux
+ab_suite(Coups, D, B, P, Alpha, Beta, Coup, Val, MCoup, MVal) :-
+    nouvelles_bornes(P, Alpha, Beta, Val, Alpha1, Beta1),
+    ab_meilleur(Coups, D, B, P, Alpha1, Beta1, Coup2, Val2),
+    ab_choisir(P, Coup, Val, Coup2, Val2, MCoup, MVal).
+
+%.......................................
+% nouvelles_bornes(P, Alpha, Beta, Val, Alpha1, Beta1)
+%.......................................
+% MAX relève Alpha, MIN abaisse Beta.
+
+nouvelles_bornes(P, Alpha, Beta, Val, Alpha1, Beta) :-
+    maximizing(P),
+    !,
+    Alpha1 is max(Alpha, Val).
+
+nouvelles_bornes(_P, Alpha, Beta, Val, Alpha, Beta1) :-
+    Beta1 is min(Beta, Val).
+
+%.......................................
+% ab_choisir(P, Coup1, Val1, Coup2, Val2, Coup, Val)
+%.......................................
+% Le meilleur des deux coups pour le joueur P (à égalité, le premier).
+
+ab_choisir(P, Coup1, Val1, _Coup2, Val2, Coup1, Val1) :-
+    maximizing(P),
+    Val1 >= Val2,
+    !.
+
+ab_choisir(P, Coup1, Val1, _Coup2, Val2, Coup1, Val1) :-
+    minimizing(P),
+    Val1 =< Val2,
+    !.
+
+ab_choisir(_P, _Coup1, _Val1, Coup2, Val2, Coup2, Val2).

@@ -3,9 +3,9 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % Contenu du fichier :
 %   1. Appliquer un coup sur le plateau ............ move/4, parcourt_dame/6
-%   2. Jouer un tour (humain ou ordinateur) ........ make_move/2, make_move2/4
+%   2. Jouer un tour (humain ou ordinateur) ........ make_move/2, make_move2/4, appliquer_coup_ordinateur/5
 %   3. Règle de nulle : compteur de coups .......... maj_coups_sans_prise/1
-%   4. Rafles (prises enchaînées) .................. continuer_rafle/4
+%   4. Rafles (prises enchaînées) .................. continuer_rafle/4 (humain), rafle_ordinateur/5
 %   5. Valider le coup d'une pièce ................. valid_pawn/4
 %   6. Prise obligatoire / reste-t-il un coup ? .... player_can_capture/2, player_can_play/2
 %   7. Tous les coups légaux d'un joueur ........... available_move/4, available_moves/3
@@ -97,7 +97,9 @@ make_move(P, B) :-
 %.......................................
 % make_move2(Type, P, B, B2)
 %.......................................
-% Demande un coup au joueur P selon son type (human / computer) et l'applique.
+% Demande un coup au joueur P selon son type (human, ou computer(Niveau)) et l'applique.
+% Le type est enregistré par le menu (dame.pl) : c'est l'unification sur computer(facile),
+% computer(moyen) ou computer(difficile) qui choisit la bonne clause.
 
 % humain : choisit une pièce, puis une arrivée parmi les coups valides ;
 % après une prise, la rafle continue tant que la même pièce peut prendre
@@ -134,23 +136,107 @@ make_move2(human, P, B, B2) :-
     make_move2(human,P,B,B2)
     .
 
-% ordinateur : minimax choisit le coup (voir minimax.pl)
-make_move2(computer, P, B, B2) :-
+% ordinateur, niveau facile : un coup légal au hasard
+% (available_moves gère les dames et la prise obligatoire)
+make_move2(computer(facile), P, B, B2) :-
     nl,
     nl,
-    write('Computer is thinking about next move...'),
-    minimax(0, B, P, [SD,SA], _U), % Choisir la profondeur de recherche
-    % (   computer_can_capture(B, P, LCP)
-    % ->  %nl, write(LCP), nl
-    %     random_member([SD, LCaptures], LCP), % on choisit un duo piece de depart, destinations captures possibles
-    %     random_member(SA, LCaptures)         % on choisit une destination de captures pour SD
-    % ;   computer_can_move(B, P, LMP),        % Sinon, on check les déplacements simples
-    %     random_member([SD, LMoves], LMP),
-    %     random_member(SA, LMoves)
-    % ),
+    write('Computer (easy) is choosing a move...'),
+    available_moves(B, P, Coups),
+    random_member([SD, SA], Coups),
+    appliquer_coup_ordinateur(facile, P, B, [SD, SA], B2)
+    .
+
+% ordinateur, niveau moyen : minimax (voir minimax.pl, parties 1 à 4)
+make_move2(computer(moyen), P, B, B2) :-
+    profondeur(moyen, D),
+    retractall(max_depth(_)),
+    assertz(max_depth(D)),
+    nl,
+    nl,
+    write('Computer (medium) is thinking about next move...'),
+    minimax(0, B, P, [SD,SA], _U),
+    appliquer_coup_ordinateur(moyen, P, B, [SD, SA], B2)
+    .
+
+% ordinateur, niveau difficile : minimax avec élagage alpha-bêta et
+% heuristique améliorée (voir minimax.pl, parties 5 et 6)
+make_move2(computer(difficile), P, B, B2) :-
+    profondeur(difficile, D),
+    retractall(max_depth(_)),
+    assertz(max_depth(D)),
+    nl,
+    nl,
+    write('Computer (hard) is thinking about next move...'),
+    alphabeta(0, B, P, -100000, 100000, [SD,SA], _U),
+    appliquer_coup_ordinateur(difficile, P, B, [SD, SA], B2)
+    .
+
+%.......................................
+% appliquer_coup_ordinateur(Niveau, P, B, [SD, SA], B2)
+%.......................................
+% Applique et affiche le coup choisi par l'ordinateur P (la pièce est lue sur la case
+% de départ). Si c'est une prise, la rafle continue automatiquement (rafle_ordinateur).
+
+appliquer_coup_ordinateur(Niveau, P, B, [SD, SA], B2) :-
+    % prise obligatoire : si une prise est possible avant le coup, le coup joué en est une
+    ( player_can_capture(B, P) -> Prise = oui ; Prise = non ),
     to_coords(SD, CD),
     get_item(B, CD, M),
-    move(B, [SD, SA], M, B2),
+    move(B, [SD, SA], M, B1),
+    afficher_coup_ordinateur(M, SD, SA),
+    (   Prise == oui
+    ->  to_coords(SA, CA),
+        rafle_ordinateur(Niveau, P, B1, CA, B2)
+    ;   B2 = B1
+    ).
+
+%.......................................
+% rafle_ordinateur(Niveau, P, B, CA, B2)
+%.......................................
+% Tant que la pièce de l'ordinateur en CA peut encore prendre, elle enchaîne une prise
+% (choisie par choisir_suite_rafle). Même règle que continuer_rafle pour un humain.
+
+% la pièce peut encore prendre : elle saute, puis on continue depuis l'arrivée
+rafle_ordinateur(Niveau, P, B, CA, B2) :-
+    get_item(B, CA, M),
+    (dame(M) -> valid_dame_capture(CA, B, P, L) ; valid_pawn_capture(CA, B, P, L)),
+    L \= [],
+    !,
+    from_coords(SD, CA),
+    choisir_suite_rafle(Niveau, P, B, SD, M, L, SA),
+    move(B, [SD, SA], M, B1),
+    afficher_coup_ordinateur(M, SD, SA),
+    to_coords(SA, CA1),
+    rafle_ordinateur(Niveau, P, B1, CA1, B2).
+
+% plus aucune prise possible : la rafle est finie
+rafle_ordinateur(_Niveau, _P, B, _CA, B).
+
+%.......................................
+% choisir_suite_rafle(Niveau, P, B, SD, M, L, SA)
+%.......................................
+% Choisit l'arrivée SA de la prise suivante parmi les arrivées possibles L.
+
+% facile : au hasard
+choisir_suite_rafle(facile, _P, _B, _SD, _M, L, SA) :-
+    !,
+    random_member(SA, L).
+
+% moyen / difficile : la prise qui donne la meilleure position (heuristique améliorée)
+choisir_suite_rafle(_Niveau, P, B, SD, M, L, SA) :-
+    findall(V-S, (member(L, S), move(B, [SD, S], M, B1), utility_avancee(B1, V)), VS),
+    keysort(VS, Tri),                           % valeurs croissantes
+    (   maximizing(P)
+    ->  last(Tri, _-SA)                         % x (joueur 1) prend la plus grande valeur
+    ;   Tri = [_-SA|_]                          % o (joueur 2) prend la plus petite
+    ).
+
+%.......................................
+% afficher_coup_ordinateur(M, SD, SA)
+%.......................................
+
+afficher_coup_ordinateur(M, SD, SA) :-
     nl,
     nl,
     write('Computer moves '),

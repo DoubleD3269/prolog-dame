@@ -14,17 +14,21 @@
 
 :- consult('outils_test.pl').
 
+% chaque section est exécutée une seule fois (once) : si le bilan échoue, Prolog ne doit
+% pas revenir en arrière dans les sections déjà jouées (tirages au hasard, etc.)
 lancer_tests :-
-    tests_prises_pions,
-    tests_prise_obligatoire,
-    tests_deplacements_dame,
-    tests_prises_dame,
-    tests_move,
-    tests_promotion,
-    tests_rafles,
-    tests_fin_de_partie,
-    tests_coups_possibles,
-    tests_nulle,
+    maplist(once, [ tests_prises_pions,
+                    tests_prise_obligatoire,
+                    tests_deplacements_dame,
+                    tests_prises_dame,
+                    tests_move,
+                    tests_promotion,
+                    tests_rafles,
+                    tests_fin_de_partie,
+                    tests_coups_possibles,
+                    tests_nulle,
+                    tests_niveaux,
+                    tests_rafles_ordi ]),
     bilan.
 
 %.......................................
@@ -178,3 +182,102 @@ tests_nulle :-
     verifier('sans compteur (avant initialize) : pas de nulle', R3, continue),
     initialize, ( coups_sans_prise(N0) -> true ; N0 = absent ),
     verifier('initialize remet le compteur à 0', N0, 0).
+
+%.......................................
+% Niveaux de l'ordinateur, heuristique améliorée et alpha-bêta
+% minimax complet de référence (sans élagage), avec l'heuristique améliorée
+ref_minimax(D, B, P, V) :-
+    max_depth(Max), D < Max, \+ win(B, x), \+ win(B, o), available_moves(B, P, Cs), !,
+    D1 is D + 1, inverse_player(P, P2),
+    findall(Vc, (member(Cs, C), simulate_move(B, C, B2), ref_minimax(D1, B2, P2, Vc)), Vs),
+    ( maximizing(P) -> max_list(Vs, V) ; min_list(Vs, V) ).
+ref_minimax(_, B, _, V) :- utility_avancee(B, V).
+
+test_alphabeta(Nom, B, P, Prof) :-
+    retractall(max_depth(_)), assertz(max_depth(Prof)),
+    ref_minimax(0, B, P, VR),
+    alphabeta(0, B, P, -100000, 100000, _, VA),
+    verifier(Nom, VA, VR).
+
+test_niveau_legal(Nom, P, Niveau, B) :-
+    jouer_ordi(P, Niveau, B, B2),
+    ( B2 \== echec, coup_legal_joue(P, B, B2) -> R = legal ; R = illegal ),
+    verifier(Nom, R, legal).
+
+tests_niveaux :-
+    section('Niveaux de l''ordinateur'),
+    ( avec_saisie("1\n", read_level(1, N1)) -> true ; N1 = echec ),
+    verifier('menu : 1 = facile', N1, facile),
+    ( avec_saisie("2\n", read_level(1, N2)) -> true ; N2 = echec ),
+    verifier('menu : 2 = moyen', N2, moyen),
+    ( avec_saisie("9\n3\n", read_level(1, N3)) -> true ; N3 = echec ),
+    verifier('menu : saisie invalide puis 3 = difficile', N3, difficile),
+    retractall(player(_,_)),
+    ( avec_saisie("1\n3\n", set_players("0")) -> findall(P-T, player(P, T), L0), msort(L0, Ps) ; Ps = echec ),
+    verifier('menu 0 humain : un niveau par ordinateur', Ps, [1-computer(facile), 2-computer(difficile)]),
+    retractall(player(_,_)),
+    ( avec_saisie("2\n", human_playing("x")) -> findall(P-T, player(P, T), L1), msort(L1, Ph) ; Ph = echec ),
+    verifier('menu 1 humain (X) : niveau de l''ordinateur O', Ph, [1-human, 2-computer(moyen)]),
+    retractall(player(_,_)),
+    initialize, board(B0),
+    test_niveau_legal('facile joue un coup légal (départ, J1)', 1, facile, B0),
+    test_niveau_legal('moyen joue un coup légal (départ, J2)', 2, moyen, B0),
+    max_depth(DM), verifier('moyen : profondeur 2', DM, 2),
+    test_niveau_legal('difficile joue un coup légal (départ, J1)', 1, difficile, B0),
+    max_depth(DD), verifier('difficile : profondeur 4', DD, 4),
+    plateau(["d4"-'X', "f6"-o, "a1"-x, "j10"-o], Bp),
+    test_niveau_legal('facile respecte la prise obligatoire de la dame', 1, facile, Bp),
+    test_niveau_legal('difficile respecte la prise obligatoire de la dame', 1, difficile, Bp),
+    plateau(["d4"-x, "f6"-o, "a1"-x, "j10"-o], Bt),
+    jouer_ordi(1, difficile, Bt, Bt2),
+    ( contenu(Bt2, ["e5"], ["e5"-x]) -> Rt = donne_le_pion ; Rt = evite ),
+    verifier('difficile ne donne pas un pion (évite d4-e5)', Rt, evite),
+
+    section('Heuristique améliorée et alpha-bêta'),
+    utility_avancee(B0, U0),
+    verifier('position de départ : valeur 0 (symétrique)', U0, 0),
+    plateau(["d4"-'X', "j10"-o], Bd), utility_avancee(Bd, UD),
+    plateau(["d4"-x, "j10"-o], Bpn), utility_avancee(Bpn, UP),
+    ( UD > UP -> Rh = dame_plus ; Rh = pas_plus ),
+    verifier('une dame vaut plus qu''un pion', Rh, dame_plus),
+    plateau(["b8"-x, "j10"-o], Bav), utility_avancee(Bav, UAv),
+    plateau(["b2"-x, "j10"-o], Bre), utility_avancee(Bre, URe),
+    ( UAv > URe -> Ra = avance_plus ; Ra = pas_plus ),
+    verifier('un pion avancé vaut plus qu''un pion en arrière', Ra, avance_plus),
+    test_alphabeta('alpha-bêta = minimax complet (départ, prof 2)', B0, 1, 2),
+    test_alphabeta('alpha-bêta = minimax complet (départ, prof 3, J2)', B0, 2, 3),
+    plateau(["d4"-'X', "f6"-o, "c7"-o, "a3"-x, "h8"-'O', "e3"-x, "b8"-o], Bm),
+    test_alphabeta('alpha-bêta = minimax complet (dames, prof 3)', Bm, 2, 3),
+    retractall(max_depth(_)), assertz(max_depth(2)).
+
+%.......................................
+% Rafles de l'ordinateur
+test_rafle_ordi(Nom, P, Niveau, Pieces, Attendu) :-
+    plateau(Pieces, B),
+    jouer_ordi(P, Niveau, B, B2),
+    cles(Attendu, Cases),
+    ( is_list(B2) -> contenu(B2, Cases, Obtenu) ; Obtenu = B2 ),
+    verifier(Nom, Obtenu, Attendu).
+
+tests_rafles_ordi :-
+    section('Rafles de l''ordinateur'),
+    test_rafle_ordi('facile : rafle de pion d4 -> f6 -> h8', 1, facile, ["d4"-x, "e5"-o, "g7"-o],
+        ["d4"-e, "e5"-e, "f6"-e, "g7"-e, "h8"-x]),
+    test_rafle_ordi('moyen : rafle de pion d4 -> f6 -> h8', 1, moyen, ["d4"-x, "e5"-o, "g7"-o],
+        ["d4"-e, "e5"-e, "f6"-e, "g7"-e, "h8"-x]),
+    test_rafle_ordi('difficile : rafle de pion d4 -> f6 -> h8', 1, difficile, ["d4"-x, "e5"-o, "g7"-o],
+        ["d4"-e, "e5"-e, "f6"-e, "g7"-e, "h8"-x]),
+    test_rafle_ordi('difficile : rafle en zigzag avec prise arrière', 1, difficile,
+        ["d4"-x, "e5"-o, "e7"-o, "c7"-o],
+        ["e5"-e, "e7"-e, "c7"-e, "b6"-x]),
+    test_rafle_ordi('J2 difficile : rafle de pion e7 -> c5 -> a3', 2, difficile, ["e7"-o, "d6"-x, "b4"-x, "j2"-x],
+        ["e7"-e, "d6"-e, "c5"-e, "b4"-e, "a3"-o]),
+    % premiere prise forcee : a1 prend c3 et ne peut atterrir qu'en d4 (e5 occupe) ;
+    % depuis d4 la dame peut encore prendre e5 : elle doit continuer
+    test_rafle_ordi('dame : rafle a1 -> d4 -> prise de e5 (moyen)', 1, moyen, ["a1"-'X', "c3"-o, "e5"-o],
+        ["a1"-e, "c3"-e, "d4"-e, "e5"-e]),
+    test_rafle_ordi('rafle terminée sur la dernière ligne : promotion', 1, moyen, ["f6"-x, "g7"-o, "g9"-o],
+        ["g7"-e, "g9"-e, "f10"-'X']),
+    plateau(["d4"-x, "e5"-o, "a7"-o, "j10"-o], Bs), jouer_ordi(1, difficile, Bs, Bs2),
+    contenu(Bs2, ["f6", "e5"], Rs),
+    verifier('prise simple sans suite : le coup s''arrête', Rs, ["f6"-x, "e5"-e]).

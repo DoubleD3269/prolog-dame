@@ -66,7 +66,7 @@ e.g. myrule2(...) is meant to be called from myrule(...)
 Faits dynamiques (modifiés pendant la partie avec assert / retract) :
 
 board(B)               - the current board
-player(P, Type)        - indicates which players are human/computer
+player(P, Type)        - human, ou computer(Niveau) avec Niveau = facile, moyen ou difficile
 coups_sans_prise(N)    - nombre de coups consécutifs sans prise (règle de nulle)
 
 */
@@ -111,12 +111,23 @@ unplayable_mark('u').   %%% mark used in an unplayable square
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% 3. PARAMÈTRES : IA ET RÈGLE DE NULLE
+%%% 3. PARAMÈTRES : IA (NIVEAUX) ET RÈGLE DE NULLE
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 maximizing(1).        %%% the player playing x is always trying to maximize the utility of the board position
 minimizing(2).        %%% the player playing o is always trying to minimize the utility of the board position
-max_depth(5).           %%% the depth of the minimax search
+
+%%% Profondeur de recherche : dynamique, fixée avant chaque coup selon le niveau de l'ordinateur
+:- dynamic max_depth/1.
+max_depth(2).           %%% the depth of the minimax search (valeur par défaut)
+
+%%% Niveaux de l'ordinateur : saisie du menu -> niveau, et profondeur de recherche par niveau
+niveau("1", facile).            %%% un coup légal au hasard
+niveau("2", moyen).             %%% minimax
+niveau("3", difficile).         %%% minimax avec élagage alpha-bêta et heuristique améliorée
+
+profondeur(moyen, 2).
+profondeur(difficile, 4).
 
 %%% Règle de nulle : la partie est nulle après limite_nulle(N) coups consécutifs sans prise
 %%% (tous joueurs confondus). Évite les parties sans fin entre dames.
@@ -327,8 +338,10 @@ read_players :-
     .
 
 set_players("0") :-
-    asserta( player(1, computer) ),
-    asserta( player(2, computer) ), !
+    read_level(1, N1),
+    read_level(2, N2),
+    asserta( player(1, computer(N1)) ),
+    asserta( player(2, computer(N2)) ), !
     .
 
 set_players("1") :-
@@ -352,13 +365,15 @@ set_players(_N) :-
 
 human_playing(M) :-
     (M == "x" ; M == "X"),
+    read_level(2, N),
     asserta( player(1, human) ),
-    asserta( player(2, computer) ),
+    asserta( player(2, computer(N)) ),
     !.
 
 human_playing(M) :-
     (M == "o" ; M == "O"),
-    asserta( player(1, computer) ),
+    read_level(1, N),
+    asserta( player(1, computer(N)) ),
     asserta( player(2, human) ),
     !.
 
@@ -367,3 +382,20 @@ human_playing(_M) :-
     write('Please enter X or O.'),
     set_players("1")
     . % <-- "1" en string (et non 1 en entier) pour la cohérence !
+
+%.......................................
+% read_level(P, Niveau)
+%.......................................
+% Demande le niveau de l'ordinateur P (1 = facile, 2 = moyen, 3 = difficile)
+% jusqu'à obtenir une réponse valide (voir niveau/2 dans la partie 3).
+
+read_level(P, Niveau) :-
+    nl,
+    format('Computer ~w level (1 = easy, 2 = medium, 3 = hard)? ', [P]),
+    read_input(S),
+    (   niveau(S, Niveau)
+    ->  true
+    ;   nl,
+        write('Please enter 1, 2 or 3.'),
+        read_level(P, Niveau)
+    ).

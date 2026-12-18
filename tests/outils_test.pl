@@ -123,3 +123,34 @@ bilan :-
     nb_ok(Ok), nb_echec(Ko), Total is Ok + Ko,
     format("~n~w tests, ~w ok, ~w en échec~n", [Total, Ok, Ko]),
     Ko =:= 0.
+
+%.......................................
+% Faire jouer l'ordinateur
+%.......................................
+% jouer_ordi(P, Niveau, B, B2) : le joueur P est l'ordinateur de niveau Niveau ;
+% joue un coup sur B (sans rien afficher) et renvoie le nouveau plateau B2.
+jouer_ordi(P, Niveau, B, B2) :-
+    retractall(board(_)),    asserta(board(B)),
+    retractall(player(_,_)), asserta(player(P, computer(Niveau))),
+    next_player(P, P2),      asserta(player(P2, human)),
+    (   with_output_to(string(_), make_move(P, B)) -> board(B2) ; B2 = echec ).
+
+% plateaux_legaux(B, P, Bs) : tous les plateaux obtenus par un coup légal de P
+plateaux_legaux(B, P, Bs) :-
+    available_moves(B, P, Coups),
+    findall(B2, (member(Coups, C), simulate_move(B, C, B2)), Bs).
+
+% coup_legal_joue(P, B, B2) : B2 résulte bien d'un coup légal de P sur B
+coup_legal_joue(P, B, B2) :-
+    plateaux_legaux(B, P, Bs),
+    member(Bs, B2), !.
+
+% avec_saisie(Saisie, But) : exécute But en simulant le clavier, sans rien afficher
+avec_saisie(Saisie, But) :-
+    open_string(Saisie, In),
+    stream_property(Ancien, alias(user_input)),
+    set_stream(In, alias(user_input)),
+    (   catch(with_output_to(string(_), But), _, fail) -> Ok = true ; Ok = false ),
+    set_stream(Ancien, alias(user_input)),
+    close(In),
+    Ok == true.
