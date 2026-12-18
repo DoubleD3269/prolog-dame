@@ -27,7 +27,7 @@ to_dame_o(C, C).
 %.......................................
 % promote(B, B2)
 %.......................................
-% when a pawn reaches the last line, it promotes to a Dame !
+% Un pion qui atteint la dernière ligne devient une dame :
 % Les x arrivés sur la ligne 1 (rang 10) deviennent X,
 % les o arrivés sur la ligne 10 (rang 1) deviennent O.
 

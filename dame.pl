@@ -1,13 +1,12 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Hexanôme 14
-%%% Final Project
-%%% Due December 18, 2026
+%%% Projet final
 %%% Source : https://github.com/DoubleD3269/prolog-dame
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% A Prolog Implementation of Checkers (jeu de dames international, 10x10)
+%%% Jeu de dames international (10x10) en Prolog
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 /*
@@ -28,44 +27,45 @@ Organisation des fichiers :
   listProcessing.pl ...... listes et accès aux cases du plateau (get_item / set_item)
   pseudoRandomNumbers.pl . initialisation du hasard
   tests/run_tests.pl ..... tests des règles (swipl -g lancer_tests -t halt tests/run_tests.pl)
+  tests/plunit_tests.pl .. tests unitaires plunit (swipl -g run_tests -t halt tests/plunit_tests.pl)
 
 Conventions de nommage des variables :
 
-L - a list
-N - a number, position, index, or counter
-V - a value (usually the content of a square)
-A - an accumulator
-H - the head of a list
-T - the tail of a list
+L - une liste
+N - un nombre, une position, un indice ou un compteur
+V - une valeur (en général le contenu d'une case)
+A - un accumulateur
+H - la tête d'une liste
+T - la queue d'une liste
 
-P  - a player number : 1 (pions x, commence, monte le plateau) ou 2 (pions o, descend)
-B  - the board : une liste de 10 lignes, chacune une liste de 10 cases (matrice 10x10)
+P  - un numéro de joueur : 1 (pions x, commence, monte le plateau) ou 2 (pions o, descend)
+B  - le plateau : une liste de 10 lignes, chacune une liste de 10 cases (matrice 10x10)
      chaque case contient : x / o (pions), X / O (dames), e (vide) ou u (case non jouable)
 CD, CA - les coordonnées [R, C] d'une case (départ / arrivée) :
      R = ligne de 1 (en haut, rang 10) à 10 (en bas, rang 1), C = colonne de 1 (a) à 10 (j)
 SD, SA - une case au format du joueur : une chaîne comme "d4" (départ / arrivée)
 LSA - la liste des cases d'arrivée possibles (chaînes)
-M  - a mark on a square (x, o, X ou O)
-E  - the mark used to represent an empty square ('e')
-U  - the utility value of a board position (minimax) ; dans initialize, la marque 'u'
-D  - the depth of the minimax search tree
+M  - la marque d'une pièce sur une case (x, o, X ou O)
+E  - la marque d'une case vide ('e')
+U  - la valeur (utilité) d'une position pour minimax ; dans initialize, la marque 'u'
+D  - la profondeur dans l'arbre de recherche de minimax
 DR, DC - une direction diagonale (-1 ou 1 sur les lignes et les colonnes)
 
-Variables with a numeric suffix represent a variable based on another variable.
-(e.g. B2 is a new board position based on B)
+Un suffixe numérique désigne une variable obtenue à partir d'une autre.
+(ex. B2 est un nouveau plateau obtenu à partir de B)
 
-For predicates, the last variable is usually the "return" value.
-(e.g. opponent_mark(P,M), returns the opposing mark in variable M)
+Dans un prédicat, le dernier argument est en général le résultat.
+(ex. opponent_mark(P,M) renvoie dans M une marque de l'adversaire)
 
-Predicates with a numeric suffix represent a "nested" predicate.
+Un suffixe numérique sur un prédicat désigne un prédicat auxiliaire.
 
-e.g. myrule2(...) is meant to be called from myrule(...)
-     and myrule3(...) is meant to be called from myrule2(...)
+ex. regle2(...) est appelé par regle(...),
+    et regle3(...) est appelé par regle2(...)
 
 
 Faits dynamiques (modifiés pendant la partie avec assert / retract) :
 
-board(B)               - the current board
+board(B)               - le plateau courant
 player(P, Type)        - human, ou computer(Niveau) avec Niveau = facile, moyen ou difficile
 coups_sans_prise(N)    - nombre de coups consécutifs sans prise (règle de nulle)
 
@@ -84,21 +84,21 @@ coups_sans_prise(N)    - nombre de coups consécutifs sans prise (règle de null
 %%% 2. FAITS : JOUEURS ET PIÈCES
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-next_player(1, 2).      %%% determines the next player after the given player
+next_player(1, 2).      %%% le joueur suivant
 next_player(2, 1).
 
-inverse_mark('x', 'o'). %%% determines the opposite of the given mark (NON UTILISÉ)
+inverse_mark('x', 'o'). %%% la marque opposée (NON UTILISÉ)
 inverse_mark('o', 'x').
 
 inverse_player(1, 2).   %%% l'adversaire d'un joueur (utilisé par minimax)
 inverse_player(2, 1).
 
-player_mark(1, 'x').    %%% the marks of the given player : pions et dames
+player_mark(1, 'x').    %%% les marques d'un joueur : pions et dames
 player_mark(1, 'X').
 player_mark(2, 'o').
 player_mark(2, 'O').
 
-opponent_mark(1, 'o').  %%% the marks of the opponent of the given player (pions et dames)
+opponent_mark(1, 'o').  %%% les marques de l'adversaire d'un joueur (pions et dames)
 opponent_mark(1, 'O').
 opponent_mark(2, 'x').
 opponent_mark(2, 'X').
@@ -106,20 +106,20 @@ opponent_mark(2, 'X').
 dame('X').              %%% les marques des dames
 dame('O').
 
-blank_mark('e').        %%% the mark used in an empty square
-unplayable_mark('u').   %%% mark used in an unplayable square
+blank_mark('e').        %%% la marque d'une case vide
+unplayable_mark('u').   %%% la marque d'une case non jouable
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% 3. PARAMÈTRES : IA (NIVEAUX) ET RÈGLE DE NULLE
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-maximizing(1).        %%% the player playing x is always trying to maximize the utility of the board position
-minimizing(2).        %%% the player playing o is always trying to minimize the utility of the board position
+maximizing(1).        %%% le joueur 1 (x) cherche à maximiser la valeur de la position
+minimizing(2).        %%% le joueur 2 (o) cherche à minimiser la valeur de la position
 
 %%% Profondeur de recherche : dynamique, fixée avant chaque coup selon le niveau de l'ordinateur
 :- dynamic max_depth/1.
-max_depth(2).           %%% the depth of the minimax search (valeur par défaut)
+max_depth(2).           %%% profondeur de recherche de minimax (valeur par défaut)
 
 %%% Niveaux de l'ordinateur : saisie du menu -> niveau, et profondeur de recherche par niveau
 niveau("1", facile).            %%% un coup légal au hasard
@@ -215,11 +215,11 @@ run :-
 % on passe alors à la deuxième clause, qui affiche le résultat (goodbye).
 
 partie :-
-    hello,          %%% Display welcome message, initialize game
+    hello,          %%% message d'accueil et initialisation de la partie
 
-    play(1),        %%% Play the game starting with player 1
+    play(1),        %%% la partie, en commençant par le joueur 1
 
-    goodbye         %%% Display end of game message
+    goodbye         %%% message de fin de partie
     .
 
 partie :-
@@ -244,7 +244,7 @@ hello :-
 
 % plateau de départ : 20 pions par joueur sur les 4 premières rangées de chaque camp
 initialize :-
-    random_seed,          %%% use current time to initialize random number generator
+    random_seed,          %%% initialisation du hasard
     retractall(coups_sans_prise(_)),  %%% règle de nulle : compteur remis à zéro
     assertz(coups_sans_prise(0)),
     blank_mark(E),
@@ -258,7 +258,7 @@ initialize :-
                     [ U ,'x', U ,'x', U ,'x', U ,'x', U ,'x'],
                     ['x', U ,'x', U ,'x', U ,'x', U ,'x', U ],
                     [ U ,'x', U ,'x', U ,'x', U ,'x', U ,'x'],
-                    ['x', U ,'x', U ,'x', U ,'x', U ,'x', U ]]) )  %%% create a new board
+                    ['x', U ,'x', U ,'x', U ,'x', U ,'x', U ]]) )  %%% création du plateau
     .
 
 %.......................................
@@ -395,7 +395,7 @@ human_playing(_M) :-
     nl,
     write('Please enter X or O.'),
     set_players("1")
-    . % <-- "1" en string (et non 1 en entier) pour la cohérence !
+    .
 
 %.......................................
 % read_level(P, Niveau)

@@ -20,12 +20,12 @@
 output_players :-
     nl,
     player(1, V1),
-    write('Player 1 is '),   %%% either human or computer
+    write('Player 1 is '),   %%% humain ou ordinateur
     write(V1),
 
     nl,
     player(2, V2),
-    write('Player 2 is '),   %%% either human or computer
+    write('Player 2 is '),   %%% humain ou ordinateur
     write(V2),
     !
     .
@@ -97,11 +97,11 @@ output_interline :-
 
 output_lines(B) :- output_lines2(B,1).
 
-output_lines2(_B,11) :- % bottom of the board
+output_lines2(_B,11) :- % bas du plateau
     output_interline,
     !.
 
-output_lines2(B,A) :- % line A
+output_lines2(B,A) :- % ligne A
     output_interline,
     output_line(B,A),
     A1 is A+1,
@@ -110,14 +110,14 @@ output_lines2(B,A) :- % line A
 
 output_line(B,N) :- output_line2(B,N,1).
 
-output_line2(_B,N,11) :- % end of the line
+output_line2(_B,N,11) :- % fin de la ligne : numéro de rang
     write('| '),
     N1 is 11-N,
     write(N1),
     nl,
     !.
 
-output_line2(B,N,A) :- % line N, column A
+output_line2(B,N,A) :- % ligne N, colonne A
     output_square(B,N,A),
     A1 is A+1,
     output_line2(B,N,A1),
@@ -136,18 +136,18 @@ output_square(B,R,C) :-
 
 output_square2(E) :-
     blank_mark(E),
-    write('   '),              %%% if square is empty, empty space
+    write('   '),              %%% case vide : des espaces
     !.
 
 output_square2(U) :-
     unplayable_mark(U),
-    write('///'),             %%% if square is unplayable,
+    write('///'),             %%% case non jouable
     !.
 
 output_square2(M) :-
     write(' '),
     write(M),
-    write(' '),              %%% if square is marked, output the mark
+    write(' '),              %%% case occupée : la pièce
     !.
 
 

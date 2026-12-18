@@ -18,21 +18,21 @@
 
 pawn_left(B,P):-
     player_mark(P,M),
-    member(B,L), % on check les ss listes
-    member(L,M), % on verifie s'il y a un pion du joueur
-    !. %s'arrete dès qu'il trouve
+    member(B,L), % on parcourt les lignes du plateau
+    member(L,M), % on cherche une pièce du joueur dans la ligne
+    !. % on s'arrête dès qu'on en trouve une
 
 %.......................................
 % game_over(P, B)
 %.......................................
 % Vrai si la partie est perdue pour le joueur P sur le plateau B.
 
-% quand on a plus de pièces
+% plus aucune pièce
 game_over(P, B) :-
     \+ pawn_left(B,P)
     .
 
-% quand y a plus de coups possibles
+% plus aucun coup possible
 game_over(P, B) :-
     \+ player_can_play(B,P)
     .

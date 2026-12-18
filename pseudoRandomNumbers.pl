@@ -8,8 +8,8 @@
 %.......................................
 % random_seed
 %.......................................
-% Initialize the random number generator...
-% If no seed is provided, use the current time
+% Initialise le générateur de nombres aléatoires
+% (si aucune graine n'est donnée, l'heure courante serait utilisée)
 %
 
 random_seed :-
@@ -19,18 +19,18 @@ random_seed :-
 
 random_seed(N) :-
     nonvar(N),
-% Do nothing, SWI-Prolog does not support seeding the random number generator
+% Ne fait rien : SWI-Prolog initialise déjà son générateur aléatoire
     !
     .
 
 random_seed(N) :-
     var(N),
-% Do nothing, SWI-Prolog does not support seeding the random number generator
+% Ne fait rien : SWI-Prolog initialise déjà son générateur aléatoire
     !
     .
 
 /*****************************************
- OTHER COMPILER SUPPORT
+ VERSION POUR D'AUTRES COMPILATEURS PROLOG (en commentaire)
 ******************************************
 
 arity_prolog___random_seed(N) :-
@@ -54,7 +54,7 @@ arity_prolog___random_seed(N) :-
 %.......................................
 % random_int_1n
 %.......................................
-% returns a random integer from 1 to N
+% renvoie un entier aléatoire entre 1 et N (NON UTILISÉ)
 %
 random_int_1n(N, V) :-
     V is random(N) + 1,
@@ -62,7 +62,7 @@ random_int_1n(N, V) :-
     .
 
 /*****************************************
- OTHER COMPILER SUPPORT
+ VERSION POUR D'AUTRES COMPILATEURS PROLOG (en commentaire)
 ******************************************
 
 arity_prolog___random_int_1n(N, V) :-

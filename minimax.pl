@@ -15,9 +15,6 @@
 % Le joueur 1 (x) maximise l'utilité, le joueur 2 (o) la minimise.
 % Les coups légaux viennent de available_moves/3 (move.pl), qui gère pions,
 % dames et prise obligatoire. Profondeur de recherche : max_depth/1 (dame.pl).
-%
-% TODO :
-%   - gérer fin de partie si Dames
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -27,7 +24,7 @@
 %.......................................
 % count_pawns(B, P, N)
 %.......................................
-% Count the pawns of the player P (1 or 2) and return the value in N
+% Compte dans N les pièces du joueur P (1 ou 2)
 % (pions et dames confondus : player_mark/2 contient les deux).
 
 count_pawns(B,P,N) :-
@@ -39,7 +36,7 @@ count_pawns(B,P,N) :-
 %.......................................
 % utility(B, U)
 %.......................................
-% determines the value of a given board position :
+% Valeur de la position B :
 % +1000 si x a gagné, -1000 si o a gagné, sinon l'heuristique.
 
 utility(B,U) :-
@@ -54,9 +51,9 @@ utility(B,U) :-
     !
     .
 
-% Heuristique of minimax :
-% La difference des pions de X avec ceux de O
-% X veut maximiser la position donc plus il a de pions plus il est proche de gagner
+% Heuristique de minimax :
+% la différence entre le nombre de pièces de X et celui de O.
+% X maximise : plus il a de pièces, plus il est proche de gagner.
 utility(B,U) :-
     count_pawns(B, 1, N1), % Joueur x
     count_pawns(B, 2, N2), % Joueur o
@@ -160,8 +157,8 @@ minimax(D,B,P,S,U) :-
     best(D2,B,P,L,S,U)
     .
 
-% if there are no more available moves,
-% then the minimax value is the utility of the given board position
+% feuille (profondeur maximale, partie finie ou aucun coup) :
+% la valeur est celle de la position (utility)
 
 minimax(_,B,_,none,U) :-
     utility(B,U)
@@ -175,7 +172,7 @@ minimax(_,B,_,none,U) :-
 %.......................................
 % best(D, B, P, Coups, S, U)
 %.......................................
-% determines the best move in a given list of moves by recursively calling minimax
+% Choisit le meilleur coup d'une liste en appelant minimax sur chacun (récursivement)
 
 % un seul coup restant
 best(D,B,P,[M],M,U) :-
@@ -184,12 +181,12 @@ best(D,B,P,[M],M,U) :-
     output_value(D,M,U)
     .
 
-% if there is more than one move in the list...
+% plusieurs coups dans la liste
 best(D,B,P,[M|T],S,U) :-
     evaluate(D, B, P, M, U1),
-    best(D,B,P,T,S2,U2),         %%% determine the best move of the remaining moves,
+    best(D,B,P,T,S2,U2),         %%% le meilleur des coups restants,
     output_value(D,M,U1),
-    better(P,M,U1,S2,U2,S,U)  %%% and choose the better of the two moves (based on their respective utility values)
+    better(P,M,U1,S2,U2,S,U)  %%% puis le meilleur des deux coups (selon leurs valeurs)
     .
 
 %.......................................
@@ -205,37 +202,37 @@ evaluate(D, B, P, S, U) :-
 %.......................................
 % better(P, S1, U1, S2, U2, S, U)
 %.......................................
-% returns the better of two moves based on their respective utility values.
+% Le meilleur de deux coups selon leurs valeurs.
 %
-% if both moves have the same utility value, then one is chosen at random.
+% À égalité, l'un des deux est choisi au hasard.
 
 better(P,S1,U1,_S2,U2,S1,U1) :-
-    maximizing(P),                     %%% if the player is maximizing
-    U1 > U2,                           %%% then greater is better.
+    maximizing(P),                     %%% le joueur maximise :
+    U1 > U2,                           %%% la plus grande valeur l'emporte
     % S = S1,
     % U = U1,
     !
     .
 
 better(P,S1,U1,_S2,U2,S1,U1) :-
-    minimizing(P),                     %%% if the player is minimizing,
-    U1 < U2,                           %%% then lesser is better.
+    minimizing(P),                     %%% le joueur minimise :
+    U1 < U2,                           %%% la plus petite valeur l'emporte
     % S = S1,
     % U = U1,
     !
     .
 
 better(_P,S1,U1,S2,U2,S,U) :-
-    U1 =:= U2,                         %%% if moves have equal utility,
+    U1 =:= U2,                         %%% valeurs égales :
     !,
-    random_between(1,10,R),               %%% then pick one of them at random
+    random_between(1,10,R),               %%% on tire l'un des deux au hasard
     ( R < 6 ->
         S = S1, U = U1
     ;   S = S2, U = U2
     )
     .
 
-better(_P,_S1,_U1,S2,U2,S2,U2).        %%% otherwise, second move is better
+better(_P,_S1,_U1,S2,U2,S2,U2).        %%% sinon, le second coup est le meilleur
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

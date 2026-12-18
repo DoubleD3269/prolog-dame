@@ -13,7 +13,6 @@
 %   9. Pions : prises .............................. pawn_capture/7, valid_pawn_capture/4
 %  10. Dames : déplacements ........................ case_libre/2, dame_atteint/5, valid_dame_move/3
 %  11. Dames : prises .............................. dame_prend/7, valid_dame_capture/4
-%  12. Code non utilisé (conservé) ................. computer_can_move/3, computer_can_capture/3, moves/2
 %
 % Conventions :
 %   - une case est notée [R, C] : ligne R (1 = rang 10, en haut) et colonne C (1 = a) ;
@@ -331,7 +330,7 @@ continuer_rafle(B, CD, P, B3) :-
 % si elle ne peut pas prendre mais qu'une autre pièce du joueur le peut, elle est refusée.
 
 % la pièce est un pion
-valid_pawn(SD, B, P, LSA) :- % SD=StringDepart B=board, P=player, LSA=ListeCoupsPossibles
+valid_pawn(SD, B, P, LSA) :- % SD = case de départ, B = plateau, P = joueur, LSA = arrivées possibles
     to_coords(SD,CD),
     get_item(B, CD, V),
     player_mark(P, V),
@@ -347,7 +346,7 @@ valid_pawn(SD, B, P, LSA) :- % SD=StringDepart B=board, P=player, LSA=ListeCoups
     .
 
 % la pièce est une dame
-valid_pawn(SD, B, P, LSA) :- % SD=StringDepart B=board, P=player, LSA=ListeCoupsPossibles
+valid_pawn(SD, B, P, LSA) :- % SD = case de départ, B = plateau, P = joueur, LSA = arrivées possibles
     to_coords(SD,CD),
     get_item(B, CD, V),
     player_mark(P, V),
@@ -446,7 +445,7 @@ valid_pawn_move(CD, B, P, LSA) :- valid_pawn_move2(CD, B, P, [], 0, LSA).
 valid_pawn_move2(_CD, _B, _P, LSA, 2, LSA) :- !.
 
 
-valid_pawn_move2(CD, B, P, A, K, LSA) :- %move impossible à gauche: pas de case existante à gauche
+valid_pawn_move2(CD, B, P, A, K, LSA) :- % déplacement impossible à gauche : pas de case à gauche
     K = 0, % à gauche
     CD = [_R,C],
     C = 1,
@@ -454,7 +453,7 @@ valid_pawn_move2(CD, B, P, A, K, LSA) :- %move impossible à gauche: pas de case
     valid_pawn_move2(CD, B, P, A, K1, LSA),
     !.
 
-valid_pawn_move2(CD, B, P, A, K, LSA) :- %move impossible à droite: pas de case existante à droite
+valid_pawn_move2(CD, B, P, A, K, LSA) :- % déplacement impossible à droite : pas de case à droite
     K = 1, % à droite
     CD = [_R,C],
     C = 10,
@@ -464,14 +463,14 @@ valid_pawn_move2(CD, B, P, A, K, LSA) :- %move impossible à droite: pas de case
 
 % --- Joueur 1 (x, monte le plateau) ---
 
-valid_pawn_move2(CD, B, P, _A, _K, LSA) :- % J1 sur la dernière ligne : pas de move en avant possible
+valid_pawn_move2(CD, B, P, _A, _K, LSA) :- % J1 sur la dernière ligne : pas de déplacement en avant possible
     P = 1, % J1 remonte le plateau
     CD = [R,_C],
     R = 1,
     valid_pawn_move2(CD, B, P, LSA, 2, LSA),
     !.
 
-valid_pawn_move2(CD, B, P, A, K, LSA) :- %move possible à gauche pour J1
+valid_pawn_move2(CD, B, P, A, K, LSA) :- % déplacement possible à gauche pour J1
     K = 0, % à gauche
     P = 1,
     CD=[R, C],
@@ -485,7 +484,7 @@ valid_pawn_move2(CD, B, P, A, K, LSA) :- %move possible à gauche pour J1
     valid_pawn_move2(CD, B, P, A1, K1, LSA),
     !.
 
-valid_pawn_move2(CD, B, P, A, K, LSA) :-  %move possible à droite pour J1
+valid_pawn_move2(CD, B, P, A, K, LSA) :-  % déplacement possible à droite pour J1
     K = 1, % à droite
     P = 1,
     CD=[R, C],
@@ -499,7 +498,7 @@ valid_pawn_move2(CD, B, P, A, K, LSA) :-  %move possible à droite pour J1
     valid_pawn_move2(CD, B, P, A1, K1, LSA),
     !.
 
-valid_pawn_move2(CD, B, P, A, K, LSA) :- %move impossible à gauche pour J1
+valid_pawn_move2(CD, B, P, A, K, LSA) :- % déplacement impossible à gauche pour J1
     K = 0, % à gauche
     P = 1,
     CD=[R, C],
@@ -511,7 +510,7 @@ valid_pawn_move2(CD, B, P, A, K, LSA) :- %move impossible à gauche pour J1
     valid_pawn_move2(CD, B, P, A, K1, LSA),
     !.
 
-valid_pawn_move2(CD, B, P, A, K, LSA) :-  %move impossible à droite pour J1
+valid_pawn_move2(CD, B, P, A, K, LSA) :-  % déplacement impossible à droite pour J1
     K = 1, % à droite
     P = 1,
     CD=[R, C],
@@ -525,14 +524,14 @@ valid_pawn_move2(CD, B, P, A, K, LSA) :-  %move impossible à droite pour J1
 
 % --- Joueur 2 (o, descend le plateau) ---
 
-valid_pawn_move2(CD, B, P, _A, _K, LSA) :- % J2 sur la dernière ligne : pas de move en avant possible
+valid_pawn_move2(CD, B, P, _A, _K, LSA) :- % J2 sur la dernière ligne : pas de déplacement en avant possible
     P = 2, % J2 descend le plateau
     CD = [R,_C],
     R = 10,
     valid_pawn_move2(CD, B, P, LSA, 2, LSA),
     !.
 
-valid_pawn_move2(CD, B, P, A, K, LSA) :- %move possible à gauche pour J2
+valid_pawn_move2(CD, B, P, A, K, LSA) :- % déplacement possible à gauche pour J2
     K = 0, % à gauche
     P = 2,
     CD=[R, C],
@@ -546,7 +545,7 @@ valid_pawn_move2(CD, B, P, A, K, LSA) :- %move possible à gauche pour J2
     valid_pawn_move2(CD, B, P, A1, K1, LSA),
     !.
 
-valid_pawn_move2(CD, B, P, A, K, LSA) :-  %move possible à droite pour J2
+valid_pawn_move2(CD, B, P, A, K, LSA) :-  % déplacement possible à droite pour J2
     K = 1, % à droite
     P = 2,
     CD=[R, C],
@@ -560,7 +559,7 @@ valid_pawn_move2(CD, B, P, A, K, LSA) :-  %move possible à droite pour J2
     valid_pawn_move2(CD, B, P, A1, K1, LSA),
     !.
 
-valid_pawn_move2(CD, B, P, A, K, LSA) :- %move impossible à gauche pour J2
+valid_pawn_move2(CD, B, P, A, K, LSA) :- % déplacement impossible à gauche pour J2
     K = 0, % à gauche
     P = 2,
     CD=[R, C],
@@ -572,7 +571,7 @@ valid_pawn_move2(CD, B, P, A, K, LSA) :- %move impossible à gauche pour J2
     valid_pawn_move2(CD, B, P, A, K1, LSA),
     !.
 
-valid_pawn_move2(CD, B, P, A, K, LSA) :-  %move impossible à droite pour J2
+valid_pawn_move2(CD, B, P, A, K, LSA) :-  % déplacement impossible à droite pour J2
     K = 1, % à droite
     P = 2,
     CD=[R, C],
@@ -676,7 +675,7 @@ dame_prend(B,P,[R,C],DR,DC,Case,[R1,C1]):-
     C1 is C + DC,
     get_item(B,[R1,C1],V),
     opponent_mark(P,V),
-    dame_atteint(B,[R1,C1],DR,DC,Case). %la dame peut se poser sur n'importe quelle case libre derrière la pièce
+    dame_atteint(B,[R1,C1],DR,DC,Case). % la dame peut se poser sur n'importe quelle case libre derrière la pièce
 % 2 : la voisine est libre, je continue
 dame_prend(B,P,[R,C],DR,DC,Case,Prise):-
     R1 is R + DR,
