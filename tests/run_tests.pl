@@ -28,7 +28,9 @@ lancer_tests :-
                     tests_coups_possibles,
                     tests_nulle,
                     tests_niveaux,
-                    tests_rafles_ordi ]),
+                    tests_rafles_ordi,
+                    tests_exceptions,
+                    tests_simulation ]),
     bilan.
 
 %.......................................
@@ -281,3 +283,41 @@ tests_rafles_ordi :-
     plateau(["d4"-x, "e5"-o, "a7"-o, "j10"-o], Bs), jouer_ordi(1, difficile, Bs, Bs2),
     contenu(Bs2, ["f6", "e5"], Rs),
     verifier('prise simple sans suite : le coup s''arrête', Rs, ["f6"-x, "e5"-e]).
+
+%.......................................
+% Exceptions : fin de saisie (throw / catch)
+% exception_levee(Saisie, But, E) : exécute But avec la saisie simulée, E = exception levée (ou aucune)
+exception_levee(Saisie, But, E) :-
+    open_string(Saisie, In),
+    stream_property(Ancien, alias(user_input)),
+    set_stream(In, alias(user_input)),
+    catch((with_output_to(string(_), But), E = aucune), E0, E = E0),
+    set_stream(Ancien, alias(user_input)),
+    close(In).
+
+tests_exceptions :-
+    section('Exceptions (fin de saisie)'),
+    exception_levee("", read_input(_), E1),
+    verifier('read_input en fin d''entrée lève fin_saisie', E1, fin_saisie),
+    exception_levee("d4\n", read_input(_), E2),
+    verifier('read_input normal : pas d''exception', E2, aucune),
+    exception_levee("2\nd4\n", run, E3),
+    verifier('run rattrape fin_saisie (pas de halt)', E3, aucune),
+    ( board(_) -> R4 = board_restant ; R4 = nettoye ),
+    verifier('partie interrompue : plateau nettoyé', R4, nettoye).
+
+%.......................................
+% Simulation d'un coup par l'IA (simulate_move) : les rafles doivent être simulées
+tests_simulation :-
+    section('Simulation des coups par l''IA'),
+    plateau(["d4"-x, "e5"-o, "g7"-o], B1),
+    simulate_move(B1, ["d4", "f6"], S1), contenu(S1, ["e5", "f6", "g7", "h8"], R1),
+    verifier('simulate_move joue toute la rafle', R1, ["e5"-e, "f6"-e, "g7"-e, "h8"-x]),
+    plateau(["d4"-x, "j10"-o], B2),
+    simulate_move(B2, ["d4", "e5"], S2), contenu(S2, ["d4", "e5"], R2),
+    verifier('simulate_move : déplacement simple', R2, ["d4"-e, "e5"-x]),
+    plateau(["b2"-'X', "e5"-o], B3),
+    ( prise_entre(B3, 1, [9, 2], "g7") -> R3 = prise ; R3 = pas_prise ),
+    verifier('prise_entre : dame b2 -> g7 par-dessus e5', R3, prise),
+    ( prise_entre(B3, 1, [9, 2], "d4") -> R4 = prise ; R4 = pas_prise ),
+    verifier('prise_entre : dame b2 -> d4 sans prise', R4, pas_prise).

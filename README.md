@@ -13,6 +13,7 @@ swipl dame.pl
 - À chaque tour : `pick a pawn :` puis la case de la pièce (ex. `d4`), `move?` puis la case d'arrivée (ex. `e5`).
 - Pendant une rafle, le jeu redemande `move?` tant que la même pièce peut encore prendre.
 - Le joueur 1 joue les `x` (en bas) et commence ; le joueur 2 joue les `o` (en haut). Les dames sont affichées `X` et `O`.
+- `Ctrl-D` (fin de saisie) interrompt la partie proprement et revient au prompt `?-` (exception `fin_saisie` levée par `read_input` et rattrapée par `run`).
 
 ## Règles implémentées
 
@@ -73,7 +74,7 @@ swipl dame.pl
 - **Rafles** : chaque pièce prise est retirée **immédiatement**, et non à la fin de la rafle.
 - **Prise majoritaire** non implémentée : le joueur choisit librement sa prise (et sa rafle) quand plusieurs sont possibles.
 - **Règle de nulle** simplifiée : un seul compteur de coups sans prise (le règlement officiel distingue plusieurs cas de fin de partie avec dames).
-- **Ordinateur** : il termine ses rafles automatiquement, mais sa recherche (minimax / alpha-bêta) ne simule que le premier saut de chaque coup : elle n'anticipe pas la suite d'une rafle.
+- **Ordinateur** : dans sa recherche (minimax / alpha-bêta), une rafle est simulée avec un seul choix de suite (celui de `choisir_suite_rafle/7`), et non toutes les suites possibles.
 
 ## Niveaux de l'ordinateur
 
@@ -88,6 +89,19 @@ swipl dame.pl
 - **Heuristique améliorée** (`utility_avancee/2`, choix de conception) : pion = 10 points + 1 par rangée d'avance vers la promotion, dame = 30 points, victoire = ±10000. La valeur d'une position est la différence entre les deux joueurs.
 - **Élagage alpha-bêta** (`alphabeta/7`) : donne la même valeur que minimax mais évite d'examiner les branches que l'adversaire ne laisserait jamais jouer. Un test le compare à un minimax complet.
 - Profondeurs et niveaux : faits `profondeur/2` et `niveau/2` dans `dame.pl`.
+- **Simulation des rafles** : quand l'IA imagine une prise (`simulate_move/3`), la rafle continue comme en vraie partie. Sans cela, la recherche croyait qu'un échange ne coûtait qu'une pièce alors que l'adversaire enchaînait une rafle : le niveau difficile, qui cherche plus loin, tombait plus souvent dans ce piège et **perdait** contre le niveau moyen (14 défaites, 6 nulles sur 20 parties avant la correction).
+
+### Statistiques des niveaux
+
+60 parties de l'ordinateur contre lui-même (20 par affiche, 10 dans chaque couleur, car X joue en premier), résultats bruts dans `tests/resultats_stats.txt`.
+
+| Affiche (A contre B) | Parties | Victoires A | Nulles | Victoires B | Durée moyenne d'une partie |
+| --- | --- | --- | --- | --- | --- |
+| facile contre moyen | 20 | 0 | 0 | 20 | 11 s |
+| facile contre difficile | 20 | 0 | 0 | 20 | 107 s |
+| moyen contre difficile | 20 | 0 | 1 | 19 | 99 s |
+
+Chaque niveau bat le précédent dans les deux couleurs. Les durées sont des temps réels avec 8 parties jouées en même temps sur la même machine : une partie seule est plus rapide.
 
 ## Organisation du code
 
@@ -114,6 +128,12 @@ swipl -g lancer_tests -t halt tests/run_tests.pl
 ```
 
 Les tests couvrent les prises des pions, la prise obligatoire, les déplacements et prises des dames, l'application des coups, la promotion, les rafles (avec saisie au clavier simulée), la fin de partie, la liste des coups légaux, la règle de nulle, les niveaux de l'ordinateur, l'heuristique, l'alpha-bêta et les rafles de l'ordinateur. Code de retour 0 si tout passe, 1 sinon.
+
+Une seconde série, au format standard **plunit** (unités `begin_tests` / `end_tests`, options `true`, `fail`, `throws`) :
+
+```text
+swipl -g run_tests -t halt tests/plunit_tests.pl
+```
 
 # TODO
 

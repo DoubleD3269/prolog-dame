@@ -3,7 +3,7 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % Contenu du fichier :
 %   1. Évaluation d'une position ........ count_pawns/3, utility/2
-%   2. Simulation d'un coup ............. simulate_move/3
+%   2. Simulation d'un coup ............. simulate_move/3, prise_entre/4, rafle_simulee/4
 %   3. Minimax .......................... minimax/5
 %   4. Choix du meilleur coup ........... best/6, evaluate/5, better/7
 %   5. Heuristique améliorée ............ utility_avancee/2, valeur_joueur/3, valeur_piece/4
@@ -73,12 +73,67 @@ utility(B,U) :-
 %.......................................
 % Applique un coup pour la simulation : la marque est lue sur la case de départ.
 % Sans effet de bord : ne touche ni à board/1 ni au compteur de la règle de nulle.
+% Si le coup est une prise, la rafle continue comme en vraie partie (rafle_simulee) :
+% sans cela, la recherche croit qu'un échange coûte une seule pièce alors que
+% l'adversaire enchaîne une rafle, et une recherche profonde se fait piéger
+% (mesuré : le niveau difficile perdait contre le niveau moyen).
 
 simulate_move(B, [SD, SA], B2) :-
     to_coords(SD, CD),
     get_item(B, CD, M),
+    player_mark(P, M),
+    ( prise_entre(B, P, CD, SA) -> Prise = oui ; Prise = non ),
     move(B, [SD, SA], M, B1),
-    promote(B1, B2).
+    (   Prise == oui
+    ->  to_coords(SA, CA),
+        rafle_simulee(P, B1, CA, B1b)
+    ;   B1b = B1
+    ),
+    promote(B1b, B2).
+
+%.......................................
+% prise_entre(B, P, CD, SA)
+%.......................................
+% Vrai si une pièce adverse du joueur P se trouve entre la case CD et la case SA
+% (le coup CD -> SA est donc une prise). Moins coûteux que player_can_capture/2.
+
+prise_entre(B, P, [RD, CDc], SA) :-
+    to_coords(SA, [RA, CAc]),
+    DR is sign(RA - RD),
+    DC is sign(CAc - CDc),
+    case_entre(RD, CDc, RA, DR, DC, R, C),
+    get_item(B, [R, C], V),
+    opponent_mark(P, V),
+    !.
+
+% case_entre(R0, C0, RA, DR, DC, R, C) : énumère les cases [R, C] strictement entre
+% [R0, C0] et la ligne d'arrivée RA, dans la direction (DR, DC)
+case_entre(R0, C0, RA, DR, DC, R, C) :-
+    R1 is R0 + DR,
+    C1 is C0 + DC,
+    R1 =\= RA,
+    (   R = R1, C = C1
+    ;   case_entre(R1, C1, RA, DR, DC, R, C)
+    ).
+
+%.......................................
+% rafle_simulee(P, B, CA, B2)
+%.......................................
+% Version silencieuse de rafle_ordinateur (move.pl) : tant que la pièce en CA peut
+% prendre, elle enchaîne la prise choisie par choisir_suite_rafle.
+
+rafle_simulee(P, B, CA, B2) :-
+    get_item(B, CA, M),
+    (dame(M) -> valid_dame_capture(CA, B, P, L) ; valid_pawn_capture(CA, B, P, L)),
+    L \= [],
+    !,
+    from_coords(SD, CA),
+    choisir_suite_rafle(moyen, P, B, SD, M, L, SA),
+    move(B, [SD, SA], M, B1),
+    to_coords(SA, CA1),
+    rafle_simulee(P, B1, CA1, B2).
+
+rafle_simulee(_P, B, _CA, B).
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

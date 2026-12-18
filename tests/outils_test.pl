@@ -53,7 +53,7 @@ cles([K-_|T], [K|R]) :- cles(T, R).
 %.......................................
 % jouer(P, B, Saisie, B2) : joue make_move(P, B) en simulant le clavier avec
 % la chaîne Saisie (une case par ligne), sans rien afficher.
-% La saisie doit être complète : en fin d'entrée, read_input arrête swipl.
+% Si la saisie est incomplète, read_input lève fin_saisie : le coup échoue (B2 = erreur(fin_saisie)).
 jouer(P, B, Saisie, B2) :-
     retractall(board(_)),    asserta(board(B)),
     retractall(player(_,_)), asserta(player(1, human)), asserta(player(2, human)),

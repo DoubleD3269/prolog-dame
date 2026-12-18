@@ -196,10 +196,25 @@ letter_to_column('j',10).
 %.......................................
 % run
 %.......................................
-% Lance une partie. play/1 échoue quand la partie est finie (fin de partie ou nulle) :
-% on passe alors à la deuxième clause, qui affiche le résultat (goodbye).
+% Lance une partie sous catch/3 : si la saisie se termine (Ctrl-D), read_input lève
+% l'exception fin_saisie ; on l'attrape ici, on nettoie la partie interrompue et on
+% revient au prompt ?- (au lieu d'arrêter swipl avec halt).
 
 run :-
+    catch(partie,
+          fin_saisie,
+          ( nl, write('End of input, game aborted.'), nl,
+            retractall(board(_)),
+            retractall(player(_,_)),
+            retractall(coups_sans_prise(_)) )).
+
+%.......................................
+% partie
+%.......................................
+% Une partie complète. play/1 échoue quand la partie est finie (fin de partie ou nulle) :
+% on passe alors à la deuxième clause, qui affiche le résultat (goodbye).
+
+partie :-
     hello,          %%% Display welcome message, initialize game
 
     play(1),        %%% Play the game starting with player 1
@@ -207,7 +222,7 @@ run :-
     goodbye         %%% Display end of game message
     .
 
-run :-
+partie :-
     goodbye
     .
 
@@ -292,14 +307,13 @@ goodbye :-
 %.......................................
 % Lit une ligne sur l'entrée standard.
 % En fin d'entrée (Ctrl-D ou fichier terminé), read_line_to_string renvoie
-% l'atome end_of_file à chaque appel : on arrête le programme au lieu de
-% boucler indéfiniment sur "Please make a valid move."
+% l'atome end_of_file à chaque appel : on lève l'exception fin_saisie (rattrapée
+% par run) au lieu de boucler indéfiniment sur "Please make a valid move."
 
 read_input(S) :-
     read_line_to_string(user_input, S0),
     (   S0 == end_of_file
-    ->  nl, write('End of input, game aborted.'), nl,
-        halt
+    ->  throw(fin_saisie)
     ;   normalize_space(string(S), S0) % Supprime les espaces parasites (ex: "x " -> "x")
     ).
 
